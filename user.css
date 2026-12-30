@@ -1229,13 +1229,64 @@ section[data-testid="component-shelf"]:has(a[href^="/episode/"]):not(:has(a[href
 }
 
 /* ----------------------------------------------------------------------------
- * 10. Plugin & Marketplace Compatibility Guards
+ * 10. Plugin & Marketplace Compatibility & Glass Cohesion
  * ---------------------------------------------------------------------------- */
 .marketplace-header {
-  background-color: rgba(18, 18, 22, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: var(--Chroma-radius-row);
+  background-color: rgba(14, 14, 18, 0.24) !important;
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--Chroma-radius-panel);
+  padding: 8px 14px !important;
+  margin-bottom: 10px;
+}
+
+.marketplace-header .Dropdown-control,
+.marketplace-header .searchbar-bar,
+.marketplace-header .marketplace-header-icon-button {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  color: rgba(245, 245, 247, 0.88) !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast),
+    color var(--Chroma-transition-fast);
+}
+
+.marketplace-header .Dropdown-control:hover,
+.marketplace-header .searchbar-bar:hover,
+.marketplace-header .searchbar-bar:focus,
+.marketplace-header .marketplace-header-icon-button:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+
+.marketplace-header .Dropdown-menu {
+  background:
+    linear-gradient(180deg, rgba(12, 13, 18, 0.36) 0%, rgba(10, 11, 16, 0.48) 100%),
+    rgba(var(--Chroma-primary-rgb, 35, 42, 58), 0.56) !important;
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38) !important;
+}
+
+.marketplace-tabBar-headerItemLink {
+  border-radius: var(--Chroma-radius-pill) !important;
+  transition: background-color var(--Chroma-transition-fast), color var(--Chroma-transition-fast);
+}
+
+.marketplace-tabBar-headerItemLink:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.marketplace-tabBar-active {
+  background-color: var(--Chroma-accent-soft) !important;
+  color: var(--Chroma-accent) !important;
+  border-radius: var(--Chroma-radius-pill) !important;
 }
 
 generic-modal .GenericModal {
