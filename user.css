@@ -1,0 +1,1721 @@
+﻿/* ============================================================================
+ * Chroma â€” Spicetify Theme for Spotify PC (Windows)
+ * Inspired by modern translucent iOS UI
+ *
+ * Principles:
+ *  - Native Spotify Desktop layout preserved (sidebar, main view, right panel,
+ *    top bar, now-playing bar remain in their standard grid areas)
+ *  - Cohesive, airy translucent surfaces across Home, Playlists, Albums & Artists
+ *  - Multi-hue track-synced palette + slow GPU-accelerated organic ambient motion
+ *  - Soft multi-edge Canvas & Right Sidebar blending with subtle ambient halo
+ *  - Transparent Windows titlebar controls, zero stock Spotify green residues
+ *  - Complete podcast & audiobook removal with full parent-wrapper collapse
+ *  - Zero conflicts with Spicetify Marketplace, modals, or future extensions
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. Design Tokens & Dynamic Palette Defaults
+ *    Updated smoothly at runtime by theme.js on every track change.
+ * ---------------------------------------------------------------------------- */
+:root {
+  /* Dynamic 2-color harmonic track palette + tinted neutral base */
+  --Chroma-primary: #232a3a;
+  --Chroma-primary-rgb: 35, 42, 58;
+  --Chroma-secondary: #19202e;
+  --Chroma-secondary-soft: rgba(25, 32, 46, 0.72);
+  --Chroma-center-bridge: rgba(35, 42, 58, 0.34);
+  --Chroma-center-bridge-soft: rgba(25, 32, 46, 0.28);
+  --Chroma-base: #0e1015;
+  --Chroma-accent: #d4d4dc;
+  --Chroma-accent-rgb: 212, 212, 220;
+  --Chroma-accent-soft: rgba(212, 212, 220, 0.16);
+  --Chroma-white-strength: 0;
+  --Chroma-light-tint: rgb(238, 240, 245);
+
+  /* Unified translucent dark surfaces â€” identical lightness across all panels */
+  --Chroma-surface-panel: rgba(14, 14, 18, 0.32);
+  --Chroma-surface-sidebar: rgba(14, 14, 18, 0.32);
+  --Chroma-surface-right: rgba(14, 14, 18, 0.32);
+  --Chroma-surface-bar: rgba(14, 14, 18, 0.32);
+  --Chroma-surface-elevated: rgba(26, 26, 32, 0.68);
+  --Chroma-surface-card: rgba(255, 255, 255, 0.045);
+  --Chroma-surface-card-hover: rgba(255, 255, 255, 0.085);
+  --Chroma-border-subtle: rgba(255, 255, 255, 0.04);
+  --Chroma-border-hover: rgba(255, 255, 255, 0.09);
+
+  /* Geometry â€” modern iOS-inspired radii */
+  --Chroma-radius-panel: 12px;
+  --Chroma-radius-card: 10px;
+  --Chroma-radius-row: 8px;
+  --Chroma-radius-cover: 8px;
+  --Chroma-radius-pill: 9999px;
+
+  /* Motion */
+  --Chroma-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --Chroma-transition-fast: 160ms var(--Chroma-ease);
+  --Chroma-transition-bg: 900ms var(--Chroma-ease);
+}
+
+/* Replace Spotify Encore stock green (#1ed760) with normalized dynamic accent */
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+  --text-bright-accent: var(--Chroma-accent);
+  --essential-bright-accent: var(--Chroma-accent);
+  --text-positive: var(--Chroma-accent);
+  --essential-positive: var(--Chroma-accent);
+}
+
+.encore-dark-theme .encore-bright-accent-set {
+  --background-base: var(--Chroma-accent);
+  --background-highlight: var(--Chroma-accent);
+  --background-press: var(--Chroma-accent);
+  --background-elevated-base: var(--Chroma-accent);
+  --background-elevated-highlight: var(--Chroma-accent);
+  --background-elevated-press: var(--Chroma-accent);
+  --background-tinted-base: var(--Chroma-accent);
+  --background-tinted-highlight: var(--Chroma-accent);
+  --background-tinted-press: var(--Chroma-accent);
+  --text-base: #0d0d10;
+  --essential-base: #0d0d10;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. Base Canvas & Animated Dynamic Background Layer Stack
+ *    Mounted at z-index: -1 with pointer-events: none so it sits directly
+ *    behind the Spotify UI and NEVER blocks clicks, modals, or plugins.
+ * ---------------------------------------------------------------------------- */
+@keyframes Chroma-cover-spin-main {
+  0% {
+    transform: translate3d(-6%, -4%, 0) scale(1.48) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(5%, -6%, 0) scale(1.56) rotate(120deg);
+  }
+  66% {
+    transform: translate3d(4%, 6%, 0) scale(1.5) rotate(240deg);
+  }
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1.48) rotate(360deg);
+  }
+}
+
+@keyframes Chroma-cover-spin-orbit {
+  0% {
+    transform: translate3d(8%, 6%, 0) scale(1.38) rotate(360deg);
+  }
+  50% {
+    transform: translate3d(-8%, -5%, 0) scale(1.52) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(8%, 6%, 0) scale(1.38) rotate(0deg);
+  }
+}
+
+@keyframes Chroma-orb-drift-a {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1.02) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(4.5%, -3%, 0) scale(1.16) rotate(3.5deg);
+  }
+  100% {
+    transform: translate3d(-3.5%, 2.5%, 0) scale(1.06) rotate(-2.5deg);
+  }
+}
+
+@keyframes Chroma-orb-drift-b {
+  0% {
+    transform: translate3d(-3%, 2%, 0) scale(1.0) rotate(-14deg);
+  }
+  50% {
+    transform: translate3d(5.5%, -4%, 0) scale(1.18) rotate(-4deg);
+  }
+  100% {
+    transform: translate3d(-4%, 3.5%, 0) scale(1.06) rotate(-12deg);
+  }
+}
+
+@keyframes Chroma-wave-drift {
+  0% {
+    transform: translate3d(3%, -2%, 0) scale(1.02) rotate(6deg);
+  }
+  50% {
+    transform: translate3d(-5.5%, 3.8%, 0) scale(1.17) rotate(16deg);
+  }
+  100% {
+    transform: translate3d(4%, -3%, 0) scale(1.05) rotate(8deg);
+  }
+}
+
+@keyframes Chroma-light-drift {
+  0% {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(4.5%, 2.8%, 0) scale(1.14) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(-3%, 2%, 0) scale(1.04) rotate(-4deg);
+  }
+}
+
+html {
+  background-color: var(--Chroma-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body,
+#main,
+.Root__top-container {
+  background-color: transparent !important;
+}
+
+#Chroma-bg-root {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--Chroma-base);
+  contain: strict;
+}
+
+/* Mode A: Living Multi-Layer Orbiting Cover Art (Apple Music / Playbar Shader) */
+.Chroma-bg-cover-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--Chroma-transition-bg);
+  will-change: opacity;
+}
+
+body[data-Chroma-bg="cover"] .Chroma-bg-cover-layer {
+  opacity: 1;
+}
+
+.Chroma-cover-slot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--Chroma-transition-bg);
+  will-change: opacity;
+}
+
+.Chroma-cover-slot.is-active {
+  opacity: 1;
+}
+
+.Chroma-cover-main,
+.Chroma-cover-orbit {
+  position: absolute;
+  inset: -28%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  will-change: transform;
+}
+
+.Chroma-cover-main {
+  filter: blur(58px) saturate(1.65) contrast(1.14) brightness(0.76);
+  animation: Chroma-cover-spin-main 34s linear infinite;
+}
+
+.Chroma-cover-orbit {
+  opacity: 0.62;
+  filter: blur(46px) saturate(1.8) contrast(1.16) brightness(0.84);
+  mix-blend-mode: lighten;
+  animation: Chroma-cover-spin-orbit 26s linear infinite;
+}
+
+/* Calibrated readability scrim for Mode A (keeps real cover colors vivid & legible) */
+.Chroma-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(10, 10, 14, 0.16) 0%, rgba(8, 8, 12, 0.36) 100%),
+    linear-gradient(180deg, rgba(10, 10, 14, 0.12) 0%, rgba(8, 8, 12, 0.28) 100%);
+}
+
+/* Mode B: Soft Multi-Hue Ambient Gradient (2 slow drifting GPU layers) */
+.Chroma-bg-gradient-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--Chroma-transition-bg);
+  will-change: opacity;
+}
+
+body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
+  opacity: 1;
+}
+
+.Chroma-gradient-slot {
+  position: absolute;
+  inset: -16%;
+  opacity: 0;
+  transition: opacity var(--Chroma-transition-bg);
+  will-change: opacity, transform;
+  animation: Chroma-orb-drift-a 22s ease-in-out infinite alternate;
+}
+
+.Chroma-gradient-slot.is-active {
+  opacity: 1;
+}
+
+/* Sinuous liquid mesh layer 1: pure alpha blend (no cross-hue green tinting) */
+.Chroma-ambient-sheen {
+  position: absolute;
+  inset: -18%;
+  opacity: 0.44;
+  background:
+    radial-gradient(ellipse 52% 84% at 14% 56%, var(--Chroma-secondary) 0%, transparent 74%),
+    radial-gradient(ellipse 82% 42% at 48% 90%, var(--Chroma-secondary) 0%, transparent 74%),
+    radial-gradient(ellipse 78% 72% at 52% 48%, var(--Chroma-center-bridge) 0%, transparent 76%),
+    radial-gradient(ellipse 68% 60% at 82% 38%, var(--Chroma-primary) 0%, transparent 76%);
+  filter: blur(44px);
+  mix-blend-mode: normal;
+  will-change: transform;
+  animation: Chroma-orb-drift-b 19s ease-in-out infinite alternate;
+}
+
+/* Sinuous liquid mesh layer 2: opposing organic wave crossing the entire center */
+.Chroma-ambient-wave {
+  position: absolute;
+  inset: -18%;
+  opacity: 0.36;
+  background:
+    radial-gradient(ellipse 48% 72% at 18% 28%, var(--Chroma-secondary-soft) 0%, transparent 74%),
+    radial-gradient(ellipse 80% 70% at 48% 52%, var(--Chroma-center-bridge-soft) 0%, transparent 78%),
+    radial-gradient(ellipse 72% 46% at 62% 86%, var(--Chroma-primary) 0%, transparent 76%),
+    radial-gradient(ellipse 64% 70% at 76% 44%, var(--Chroma-primary) 0%, transparent 76%);
+  filter: blur(50px);
+  mix-blend-mode: normal;
+  will-change: transform;
+  animation: Chroma-wave-drift 27s ease-in-out infinite alternate;
+}
+
+/* Pearl-white luminous layer for bright/white/silver covers (strictly capped at 0.22 opacity) */
+.Chroma-ambient-light {
+  position: absolute;
+  inset: -18%;
+  opacity: calc(var(--Chroma-white-strength, 0) * 0.22);
+  background:
+    radial-gradient(ellipse 52% 62% at 78% 30%, var(--Chroma-light-tint) 0%, transparent 72%),
+    radial-gradient(ellipse 62% 52% at 46% 24%, var(--Chroma-light-tint) 0%, transparent 76%),
+    radial-gradient(ellipse 40% 68% at 14% 52%, var(--Chroma-light-tint) 0%, transparent 74%);
+  filter: blur(54px);
+  mix-blend-mode: screen;
+  transition: opacity var(--Chroma-transition-bg);
+  will-change: transform, opacity;
+  animation: Chroma-light-drift 23s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Chroma-cover-main,
+  .Chroma-cover-orbit,
+  .Chroma-gradient-slot,
+  .Chroma-ambient-sheen,
+  .Chroma-ambient-wave,
+  .Chroma-ambient-light {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Core Shell Panels & Windows Titlebar Controls Blending
+ * ---------------------------------------------------------------------------- */
+.Root__top-container {
+  --panel-gap: 8px;
+}
+
+/* Transparent Global Top Navigation & Windows native caption controls area */
+.Root__globalNav,
+.Root__globalNav::before,
+.Root__globalNav::after,
+.main-globalNav-contentRight,
+.body-drag-top {
+  background-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Unified Marketplace-style airy translucent glass for Global Nav, Profile,
+ * Create, Fullscreen, and all icon/pill buttons that previously had opaque dark fills */
+.Root__globalNav .main-globalNav-navLink,
+.main-userWidget-box,
+[data-testid="user-widget-link"],
+.main-topBar-historyButtons .main-topBar-button,
+.Root__nav-bar header button[aria-label*="Create"],
+.Root__nav-bar header button[aria-label*="Crea"],
+.Root__nav-bar header [class*="create"],
+.Root__nav-bar header button:has(svg + span),
+.Root__nav-bar header button:has(span + svg),
+[data-encore-id="chip"]:not([aria-checked="true"]):not([aria-selected="true"]):not(.encore-inverted-light-set) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--Chroma-border-subtle) !important;
+  box-shadow: none !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast);
+}
+
+.Root__globalNav .main-globalNav-navLink:hover,
+.main-userWidget-box:hover,
+.main-userWidget-box:focus-visible,
+[data-testid="user-widget-link"]:hover,
+.main-topBar-historyButtons .main-topBar-button:hover,
+.Root__nav-bar header button[aria-label*="Create"]:hover,
+.Root__nav-bar header button[aria-label*="Crea"]:hover,
+.Root__nav-bar header button:has(svg + span):hover,
+.Root__nav-bar header button:has(span + svg):hover,
+[data-encore-id="chip"]:not([aria-checked="true"]):not([aria-selected="true"]):not(.encore-inverted-light-set):hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: var(--Chroma-border-hover) !important;
+}
+
+/* Bottom player & right-side icon buttons (Fullscreen, Mini-player, Queue, Lyrics, Connect, etc.) */
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button,
+.Root__now-playing-bar [data-testid="fullscreen-mode-button"],
+.Root__now-playing-bar [data-testid="pip-toggle-button"],
+.Root__now-playing-bar [data-testid="lyrics-button"],
+.Root__now-playing-bar [data-testid="control-button-queue"],
+.Root__now-playing-bar [data-testid="control-button-npv"],
+.Root__now-playing-bar button.control-button,
+.Root__globalNav .main-globalNav-contentRight button:not(.main-userWidget-box):not([data-testid="user-widget-link"]) {
+  background-color: transparent !important;
+  border-radius: var(--Chroma-radius-pill);
+  box-shadow: none !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    color var(--Chroma-transition-fast);
+}
+
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button:hover,
+.Root__now-playing-bar [data-testid="fullscreen-mode-button"]:hover,
+.Root__now-playing-bar [data-testid="pip-toggle-button"]:hover,
+.Root__now-playing-bar button.control-button:hover,
+.Root__globalNav .main-globalNav-contentRight button:not(.main-userWidget-box):not([data-testid="user-widget-link"]):hover {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Secondary pill buttons inside Main View & Right Sidebar (Follow, Show all, etc.) */
+.Root__main-view [data-encore-id="buttonSecondary"]:not(.marketplace-header-icon-button),
+.Root__right-sidebar [data-encore-id="buttonSecondary"] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--Chroma-border-subtle) !important;
+}
+
+.Root__main-view [data-encore-id="buttonSecondary"]:not(.marketplace-header-icon-button):hover,
+.Root__right-sidebar [data-encore-id="buttonSecondary"]:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: var(--Chroma-border-hover) !important;
+}
+
+/* Left Sidebar â€” seamless translucent surface, no heavy border or shadow */
+.Root__nav-bar {
+  background-color: var(--Chroma-surface-sidebar);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--Chroma-radius-panel);
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.Root__nav-bar .main-yourLibraryX-libraryContainer,
+.Root__nav-bar .main-yourLibraryX-library,
+.Root__nav-bar .main-yourLibraryX-entryPoints,
+.Root__nav-bar nav {
+  background-color: transparent !important;
+}
+
+/* Remove the dark scroll drop shadow cast below "Your Library" filter chips */
+.Root__nav-bar .ArpdzWdgRW_8lwpikPGW,
+.Root__nav-bar .Yqfut8Aw1vohHPWNRsWy,
+.Root__nav-bar .Yqfut8Aw1vohHPWNRsWy.iOha2eIx0YJ4dyeIOyTi,
+.Root__nav-bar .main-yourLibraryX-header,
+.Root__nav-bar header {
+  box-shadow: none !important;
+}
+
+/* Main View Container â€” same translucency as sidebars, zero inner dark overlays */
+.Root__main-view {
+  background-color: var(--Chroma-surface-panel) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--Chroma-radius-panel);
+  border: none;
+  box-shadow: none;
+}
+
+.main-view-container,
+.main-view-container__scroll-node,
+.main-view-container__scroll-node-child,
+.Root__main-view main,
+[data-testid="home-page"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.main-view-container__mh-footer-container {
+  background-color: transparent !important;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. Right Sidebar (Now Playing) & True Multi-Edge Canvas Blending
+ *    Eliminates the bright/opaque rectangular box and feathers Canvas/cover
+ *    edges smoothly into the shared ambient backdrop with a soft outer halo.
+ * ---------------------------------------------------------------------------- */
+.Root__right-sidebar {
+  border-radius: var(--Chroma-radius-panel);
+  position: relative;
+}
+
+/* Subtle ambient glow bleeding gently beyond the Right Sidebar boundary */
+.Root__right-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: -14px -10px -10px -28px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 82% 58% at 62% 32%, var(--Chroma-primary) 0%, transparent 72%),
+    radial-gradient(ellipse 70% 50% at 48% 76%, var(--Chroma-secondary) 0%, transparent 74%);
+  filter: blur(36px);
+  opacity: 0.42;
+}
+
+.Root__right-sidebar > div,
+.Root__right-sidebar aside,
+.Root__right-sidebar-peek,
+.Root__right-sidebar-overlay,
+.Root__right-sidebar .main-buddyFeed-container {
+  background-color: var(--Chroma-surface-right) !important;
+  background-image: none !important;
+  border-radius: var(--Chroma-radius-panel);
+  border: none !important;
+}
+
+.Root__right-sidebar > div {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+/* Neutralize native inline/canvas panel backgrounds & top header fills */
+.Root__right-sidebar [data-npv-root],
+.Root__right-sidebar [data-npv-root] > div,
+.Root__right-sidebar .main-nowPlayingView-mainContainer,
+.Root__right-sidebar .main-nowPlayingView-container,
+.Root__right-sidebar .main-nowPlayingView-contentWrapper,
+.Root__right-sidebar .main-nowPlayingView-content,
+.Root__right-sidebar .LxPgdF76MSdMsObZ2Jfg,
+.Root__right-sidebar .main-nowPlayingView-headerContainerV2 {
+  background-color: transparent !important;
+  background-image: none !important;
+  --background-base: transparent;
+  --section-background-base: var(--Chroma-surface-card);
+}
+
+/* True multi-edge feathering for Canvas / Video & Cover Art in Now Playing */
+.Root__right-sidebar .main-nowPlayingView-canvasVisualEnhancement,
+.Root__right-sidebar [data-canvas-surface] {
+  border-radius: var(--Chroma-radius-panel);
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 8%, #000 18%, #000 54%, transparent 98%),
+    linear-gradient(90deg, transparent 0%, #000 14%, #000 92%, rgba(0, 0, 0, 0.7) 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 8%, #000 18%, #000 54%, transparent 98%),
+    linear-gradient(90deg, transparent 0%, #000 14%, #000 92%, rgba(0, 0, 0, 0.7) 100%);
+  mask-composite: intersect;
+}
+
+.Root__right-sidebar [data-canvas-surface] video,
+.Root__right-sidebar .main-nowPlayingView-canvasContainer video {
+  opacity: 0.84;
+}
+
+/* Soften Spotify's opaque oklch(18% 0 0) Canvas scrims so they blend smoothly */
+.Root__right-sidebar .QIBjBaN3C9pj9bsrHAPv,
+.Root__right-sidebar .EDgXuV5wMChY7CX03Q8Z,
+.Root__right-sidebar .EsUNkZWFxKwc6fbKNfzW {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 14, 0.22) 0%,
+    transparent 22%,
+    transparent 60%,
+    rgba(10, 10, 14, 0.48) 100%
+  ) !important;
+}
+
+/* Unified translucent cards inside Right Sidebar (including "About the artist") */
+.Root__right-sidebar .main-nowPlayingView-section,
+.Root__right-sidebar .main-nowPlayingView-aboutArtist,
+.Root__right-sidebar .main-nowPlayingView-aboutArtist > div,
+.Root__right-sidebar [data-testid="NPV_Panel_OpenDiv"] section {
+  background-color: var(--Chroma-surface-card) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--Chroma-border-subtle);
+  border-radius: var(--Chroma-radius-card);
+}
+
+.Root__right-sidebar .main-nowPlayingView-aboutArtist [style*="background"],
+.Root__right-sidebar [data-testid="artist-about-card"] {
+  background-color: transparent !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. Bottom Now Playing Bar & Spotify Connect Status Bar
+ * ---------------------------------------------------------------------------- */
+.Root__now-playing-bar {
+  background-color: transparent !important;
+  padding: 0;
+  margin: 0;
+}
+
+.main-nowPlayingBar-container {
+  background-color: var(--Chroma-surface-bar);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--Chroma-border-subtle);
+  border-radius: var(--Chroma-radius-panel);
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+.Root__now-playing-bar footer,
+.main-nowPlayingBar-nowPlayingBar {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding-inline: 2px;
+}
+
+/* Spotify Connect status bar ("Playing on...") â€” dark translucent, never white */
+.main-connectBar-connectBar,
+.main-connectBar-connectBar.main-connectBar-connected,
+.encore-bright-accent-set.main-connectBar-connectBar {
+  --background-base: rgba(255, 255, 255, 0.06);
+  --background-elevated-base: rgba(255, 255, 255, 0.06);
+  --text-base: rgba(245, 245, 247, 0.88);
+  --essential-base: var(--Chroma-accent);
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: rgba(245, 245, 247, 0.88) !important;
+  border-top: 1px solid var(--Chroma-border-subtle);
+  border-radius: 0 0 var(--Chroma-radius-panel) var(--Chroma-radius-panel);
+  margin: 0 -12px;
+  padding-inline: 16px;
+  height: 26px;
+}
+
+.main-connectBar-connectBar .main-connectBar-icon,
+.main-connectBar-connectBar svg {
+  color: var(--Chroma-accent);
+  fill: currentColor;
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. Seamless Home, Playlist, Album & Artist Views (Zero Hard Cuts)
+ * ---------------------------------------------------------------------------- */
+
+/* Remove 256px Home header rectangle */
+.main-home-homeHeader {
+  display: none !important;
+}
+
+/* Clear all native opaque/hard-edged header & actionBar backdrops in Playlists/Albums/Artists */
+.main-entityHeader-backgroundColor,
+.main-entityHeader-backgroundColor[data-seamless-gradient],
+.main-entityHeader-overlay,
+.main-actionBarBackground-background {
+  background-color: transparent !important;
+  background-image: none !important;
+  background: transparent !important;
+}
+
+/* Clear the opaque dark-gray block below the Playlist header (.playlist-playlist-playlistContent) */
+.playlist-playlist-playlistContent,
+.playlist-playlist-playlist,
+[data-testid="playlist-page"] > div,
+[data-testid="album-page"] > div,
+[data-testid="artist-page"] > div,
+.main-trackList-trackList,
+.main-trackList-trackListContainer {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+/* Tracklist column header ("# Title / Album / Plays"):
+ * Transparent at rest, matching frosted dark glass when sticky (zero gap below topbar) */
+.main-trackList-trackListHeader {
+  background: transparent !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
+.main-trackList-trackListHeaderStuck {
+  background-color: rgba(14, 14, 18, 0.58) !important;
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: none !important;
+  z-index: 3;
+}
+
+.main-shelf-header,
+.main-shelf-topRow,
+section[data-testid="component-shelf"] > div:first-child {
+  overflow: visible;
+  line-height: 1.35;
+}
+
+/* Hide Home filter tabs ("All" / "Music") completely */
+.main-home-filterChipsContainer,
+.main-home-filterChipsSection,
+[data-testid="home-filters"],
+[data-testid="home-page"] .Yt3NCcQ9MNQ6msx88cPe {
+  display: none !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Keep comfortable breathing room at the top of Home once filter tabs are removed */
+[data-testid="home-page"],
+section[data-testid="home-page"],
+[data-testid="home-page"] > .contentSpacing:first-child {
+  padding-top: 24px !important;
+}
+
+/* Topbar container stays clean */
+.main-topBar-container {
+  background-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* On Home (no filter tabs, no sticky title), keep scroll topbar completely hidden */
+.Root__main-view:has([data-testid="home-page"]) .main-topBar-background {
+  display: none !important;
+}
+
+/* On Playlists, Albums, Artists & Library views: frosted dark glass fades in cleanly on scroll */
+.Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background {
+  display: block !important;
+  background-color: rgba(14, 14, 18, 0.58) !important;
+  background-image: none !important;
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.main-topBar-overlay,
+.main-topBar-mixingBackground::after {
+  background-color: transparent !important;
+  background-image: none !important;
+  background: transparent !important;
+}
+
+/* Replace stock Spotify green on the sticky topbar Play button with --Chroma-accent */
+.main-topBar-playButtonWrapper .encore-bright-accent-set,
+.main-topBar-playButtonWrapper button > span[class*="ButtonInner"] {
+  background-color: var(--Chroma-accent) !important;
+  color: #0d0d10 !important;
+}
+
+.main-topBar-playButtonWrapper svg {
+  color: #0d0d10 !important;
+  fill: currentColor !important;
+}
+
+/* Search sticky filter chips row â€” clean transparent */
+.WLAk85ZDVJOveF8S8x2S {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. Typography, Cards, Rows, Equalizer & Dynamic Accents (Chroma Polish)
+ * ---------------------------------------------------------------------------- */
+.Root__main-view h1,
+.Root__main-view h2 {
+  letter-spacing: -0.02em;
+}
+
+.main-card-card {
+  background-color: var(--Chroma-surface-card);
+  border-radius: var(--Chroma-radius-card);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast);
+}
+
+.main-card-card:hover {
+  background-color: var(--Chroma-surface-card-hover);
+  border-color: var(--Chroma-border-subtle);
+}
+
+/* Consistent iOS-style artwork corners (preserves circular artist avatars) */
+.main-card-imageContainer img:not([style*="50%"]),
+.main-cardImage-imageWrapper:not(.main-cardImage-circular),
+.main-entityHeader-image,
+.main-nowPlayingWidget-coverArt img,
+.cover-art-image {
+  border-radius: var(--Chroma-radius-cover);
+}
+
+.main-trackList-trackListRow {
+  border-radius: var(--Chroma-radius-row);
+  transition: background-color var(--Chroma-transition-fast);
+}
+
+.main-trackList-trackListRow:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.main-trackList-trackListRow.main-trackList-selected,
+.main-trackList-trackListRow.main-trackList-selected:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.main-trackList-active .main-trackList-rowTitle,
+.main-trackList-playingIcon,
+[data-playing-indicator] {
+  color: var(--Chroma-accent);
+  fill: var(--Chroma-accent);
+}
+
+/* Remove stock green from Spotify's animated equalizer GIF on cards & rows */
+img[src*="equaliser-animated-green"],
+img[src*="equalizer"] {
+  filter: grayscale(1) brightness(2.2);
+}
+
+/* Progress bar & volume slider â€” subtle dynamic track accent */
+.playback-bar .progress-bar {
+  --fg-color: var(--Chroma-accent);
+  --bg-color: rgba(255, 255, 255, 0.16);
+  --is-active-fg-color: var(--Chroma-accent);
+}
+
+.volume-bar .progress-bar {
+  --fg-color: rgba(255, 255, 255, 0.84);
+  --bg-color: rgba(255, 255, 255, 0.16);
+  --is-active-fg-color: var(--Chroma-accent);
+}
+
+/* Filter chips & pills â€” subtle dynamic accent on active/selected state */
+[data-encore-id="chip"] {
+  border-radius: var(--Chroma-radius-pill);
+  transition:
+    background-color var(--Chroma-transition-fast),
+    color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast);
+}
+
+[data-encore-id="chip"][aria-checked="true"],
+[data-encore-id="chip"][aria-selected="true"],
+[data-encore-id="chip"].encore-inverted-light-set,
+button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
+  background-color: var(--Chroma-accent-soft) !important;
+  color: var(--Chroma-accent) !important;
+  border: 1px solid rgba(var(--Chroma-accent-rgb), 0.3);
+}
+
+[data-encore-id="chip"][aria-checked="true"] *,
+[data-encore-id="chip"][aria-selected="true"] *,
+[data-encore-id="chip"].encore-inverted-light-set * {
+  color: var(--Chroma-accent) !important;
+}
+
+.Root__globalNav form input,
+.Root__globalNav [data-testid="search-input"],
+.main-globalNav-searchInputContainer .main-topBar-searchBar,
+.main-topBar-searchBar,
+.main-globalNav-searchInputContainer input {
+  border-radius: var(--Chroma-radius-pill);
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--Chroma-border-subtle) !important;
+  box-shadow: none !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast),
+    box-shadow var(--Chroma-transition-fast);
+}
+
+.Root__globalNav form input:hover,
+.Root__globalNav [data-testid="search-input"]:hover,
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar,
+.main-topBar-searchBar:hover {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: var(--Chroma-border-hover) !important;
+  box-shadow: none !important;
+}
+
+.Root__globalNav form input:focus,
+.Root__globalNav [data-testid="search-input"]:focus,
+.main-globalNav-searchInputContainer .main-topBar-searchBar:focus,
+.main-topBar-searchBar:focus {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(var(--Chroma-accent-rgb), 0.28) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--Chroma-accent-rgb), 0.28) !important;
+}
+
+/* Search dropdown popover ("Recent searches" & live suggestions):
+ * Single real outer popover container (.ATzSlFakPhgCcp6m2wgQ) with slightly deeper
+ * track-tinted frosted glass for high legibility over bright covers. */
+.ATzSlFakPhgCcp6m2wgQ {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(12, 13, 18, 0.32) 0%,
+      rgba(10, 11, 16, 0.42) 100%
+    ),
+    rgba(var(--Chroma-primary-rgb, 35, 42, 58), 0.54) !important;
+  backdrop-filter: blur(36px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38) !important;
+  padding: 10px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* Reset all inner wrappers inside the dropdown so only ONE clean box exists */
+.ATzSlFakPhgCcp6m2wgQ > div,
+.ATzSlFakPhgCcp6m2wgQ [role="listbox"],
+.ATzSlFakPhgCcp6m2wgQ ul {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Soft vertical fade on the inner scrollable results so bottom items never clip harshly */
+.ATzSlFakPhgCcp6m2wgQ [role="listbox"],
+.ATzSlFakPhgCcp6m2wgQ [data-overlayscrollbars-viewport] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 12px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 12px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+/* "Clear recent searches" button â€” centered at the bottom, matching the Search bar pill */
+.ATzSlFakPhgCcp6m2wgQ .L5PsYGd6xW1RBHMoh9a1,
+.ATzSlFakPhgCcp6m2wgQ button:not(li button):not([role="option"] button) {
+  display: block !important;
+  margin: 12px auto 6px !important;
+  border-radius: var(--Chroma-radius-pill) !important;
+  padding: 8px 20px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--Chroma-border-subtle) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    border-color var(--Chroma-transition-fast),
+    color var(--Chroma-transition-fast) !important;
+}
+
+.ATzSlFakPhgCcp6m2wgQ .L5PsYGd6xW1RBHMoh9a1:hover,
+.ATzSlFakPhgCcp6m2wgQ button:not(li button):not([role="option"] button):hover {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: var(--Chroma-border-hover) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.ATzSlFakPhgCcp6m2wgQ .L5PsYGd6xW1RBHMoh9a1:active,
+.ATzSlFakPhgCcp6m2wgQ button:not(li button):not([role="option"] button):active {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  transform: none !important;
+}
+
+/* Individual rows inside Recent searches / live suggestions:
+ * Keep a clean right gap so row hover highlights NEVER collide with the scrollbar,
+ * and prevent double-stacked hover fills on nested option/li elements. */
+.ATzSlFakPhgCcp6m2wgQ [role="listbox"],
+.ATzSlFakPhgCcp6m2wgQ ul {
+  padding-inline-end: 12px !important;
+  box-sizing: border-box;
+}
+
+.ATzSlFakPhgCcp6m2wgQ li {
+  border-radius: 10px;
+  transition: background-color var(--Chroma-transition-fast);
+}
+
+.ATzSlFakPhgCcp6m2wgQ li:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.ATzSlFakPhgCcp6m2wgQ li:hover > *,
+.ATzSlFakPhgCcp6m2wgQ [role="option"]:hover {
+  background-color: transparent !important;
+}
+
+.ATzSlFakPhgCcp6m2wgQ [role="option"]:not(li *):hover {
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * Unified Scrollbars Across Entire UI (Search Dropdown, Left Sidebar,
+ * Main View, Right Sidebar, Modals & Context Menus)
+ * Consistent 14px vertical inset away from rounded corners, 7â€“8px handle width,
+ * translucent white styling â€” zero interference with horizontal scrollbars or clicks.
+ * ---------------------------------------------------------------------------- */
+
+/* WebKit native scrollbars */
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+):not(#marketplace-readme)::-webkit-scrollbar,
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+) *:not(#marketplace-readme)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+):not(#marketplace-readme)::-webkit-scrollbar-track,
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+) *:not(#marketplace-readme)::-webkit-scrollbar-track {
+  margin: 14px 0;
+  background: transparent;
+}
+
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+):not(#marketplace-readme)::-webkit-scrollbar-thumb,
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+) *:not(#marketplace-readme)::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: var(--Chroma-radius-pill);
+}
+
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+):not(#marketplace-readme):hover::-webkit-scrollbar-thumb,
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal,
+  [role="menu"],
+  .yp9K_GG6MgsoxKPtPMPE
+) *:not(#marketplace-readme):hover::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.34);
+}
+
+/* OverlayScrollbars (used by Spotify on Library, Main View, Right Sidebar & Dropdowns) */
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal
+) .os-scrollbar-vertical {
+  top: 14px !important;
+  bottom: 14px !important;
+  right: 4px !important;
+  padding: 0 2px !important;
+  width: auto !important;
+}
+
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal
+) .os-scrollbar-vertical .os-scrollbar-handle {
+  width: 7px !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  border-radius: var(--Chroma-radius-pill) !important;
+  transition:
+    width var(--Chroma-transition-fast),
+    background-color var(--Chroma-transition-fast);
+}
+
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal
+) .os-scrollbar-vertical .os-scrollbar-handle:hover,
+:is(
+  .ATzSlFakPhgCcp6m2wgQ,
+  .Root__nav-bar,
+  .Root__main-view,
+  .Root__right-sidebar,
+  generic-modal .GenericModal
+) .os-scrollbar-vertical .os-scrollbar-handle:active {
+  width: 8px !important;
+  background-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+/* Keep horizontal OverlayScrollbars cohesive without altering their horizontal offsets */
+.os-scrollbar-horizontal .os-scrollbar-handle {
+  height: 7px !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  border-radius: var(--Chroma-radius-pill) !important;
+}
+
+.os-scrollbar-horizontal .os-scrollbar-handle:hover {
+  background-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+/* Hide keyboard shortcut overlays & keycap badges (e.g. "Ctrl L" / "Ctrl K" on search hover & tooltips) */
+.main-globalNav-searchInputTextWrapper,
+[class*="menu-shortcut"],
+.Root__top-container kbd,
+[data-tippy-root] kbd,
+[role="tooltip"] kbd,
+[role="menu"] kbd {
+  display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. Chroma Background Toggle Button (Topbar)
+ * ---------------------------------------------------------------------------- */
+.Chroma-bg-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--Chroma-radius-pill);
+  color: rgba(245, 245, 247, 0.78);
+  transition:
+    color var(--Chroma-transition-fast),
+    background-color var(--Chroma-transition-fast);
+}
+
+.Chroma-bg-toggle-btn:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+/* ----------------------------------------------------------------------------
+ * 9. Complete Podcast & Audiobook Removal + Full Wrapper Collapse (No Empty Scroll)
+ * ---------------------------------------------------------------------------- */
+[data-Chroma-hidden="true"] {
+  display: none !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  contain-intrinsic-size: 0 0 !important;
+}
+
+[data-testid="home-page"] div:has(> [data-Chroma-hidden="true"]:only-child),
+.main-home-content div:has(> [data-Chroma-hidden="true"]:only-child) {
+  display: none !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+a[href="/collection/episodes"],
+li:has(> a[href="/collection/episodes"]),
+div[role="listitem"]:has(a[href="/collection/episodes"]) {
+  display: none !important;
+}
+
+a[href*="/genre/podcasts"],
+a[href*="/genre/0JQ5DArNBzkmxXHCqFLx2J"],
+a[href*="/genre/audiobooks"],
+a[href*="/genre/0JQ5DAqbMKFziKOoyZO0Q1"] {
+  display: none !important;
+}
+
+.main-card-card:has(a[href^="/show/"]),
+.main-card-card:has(a[href^="/episode/"]),
+.main-card-card:has(a[href^="/audiobook/"]),
+[data-testid="card"]:has(a[href^="/show/"]),
+[data-testid="card"]:has(a[href^="/episode/"]),
+[data-testid="card"]:has(a[href^="/audiobook/"]) {
+  display: none !important;
+}
+
+section.main-shelf-shelf:has(a[href^="/show/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
+section.main-shelf-shelf:has(a[href^="/episode/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
+section[data-testid="component-shelf"]:has(a[href^="/show/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
+section[data-testid="component-shelf"]:has(a[href^="/episode/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])) {
+  display: none !important;
+  min-height: 0 !important;
+  contain-intrinsic-size: 0 0 !important;
+}
+
+.main-card-newEpisodeIndicator {
+  display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. Plugin & Marketplace Compatibility Guards
+ * ---------------------------------------------------------------------------- */
+.marketplace-header {
+  background-color: rgba(18, 18, 22, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--Chroma-radius-row);
+}
+
+generic-modal .GenericModal {
+  background-color: #16161b;
+  border: 1px solid var(--Chroma-border-subtle);
+  border-radius: var(--Chroma-radius-panel);
+}
+
+/* ----------------------------------------------------------------------------
+ * 11. Settings Controls: Animation, Intensity, Canvas Blend, Podcasts & Accents
+ * ---------------------------------------------------------------------------- */
+
+/* Background animation speed/off modes */
+html[data-Chroma-anim="off"] .Chroma-cover-main,
+html[data-Chroma-anim="off"] .Chroma-cover-orbit,
+html[data-Chroma-anim="off"] .Chroma-gradient-slot,
+html[data-Chroma-anim="off"] .Chroma-ambient-sheen,
+html[data-Chroma-anim="off"] .Chroma-ambient-wave,
+html[data-Chroma-anim="off"] .Chroma-ambient-light {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+html[data-Chroma-anim="subtle"] .Chroma-cover-main { animation-duration: 64s; }
+html[data-Chroma-anim="subtle"] .Chroma-cover-orbit { animation-duration: 52s; opacity: 0.44; }
+html[data-Chroma-anim="subtle"] .Chroma-gradient-slot { animation-duration: 54s; }
+html[data-Chroma-anim="subtle"] .Chroma-ambient-sheen { animation-duration: 48s; opacity: 0.28; }
+html[data-Chroma-anim="subtle"] .Chroma-ambient-wave { animation-duration: 60s; opacity: 0.22; }
+
+/* Color intensity presets */
+html[data-Chroma-intensity="sober"] .Chroma-cover-main {
+  filter: blur(62px) saturate(1.15) contrast(1.04) brightness(0.6);
+}
+html[data-Chroma-intensity="sober"] .Chroma-cover-orbit {
+  filter: blur(50px) saturate(1.25) contrast(1.05) brightness(0.66);
+  opacity: 0.42;
+}
+html[data-Chroma-intensity="sober"] .Chroma-ambient-sheen { opacity: 0.24; }
+html[data-Chroma-intensity="sober"] .Chroma-ambient-wave { opacity: 0.18; }
+
+html[data-Chroma-intensity="vivid"] .Chroma-cover-main {
+  filter: blur(52px) saturate(1.95) contrast(1.18) brightness(0.84);
+}
+html[data-Chroma-intensity="vivid"] .Chroma-cover-orbit {
+  filter: blur(42px) saturate(2.1) contrast(1.2) brightness(0.92);
+  opacity: 0.76;
+}
+html[data-Chroma-intensity="vivid"] .Chroma-ambient-sheen { opacity: 0.62; }
+html[data-Chroma-intensity="vivid"] .Chroma-ambient-wave { opacity: 0.52; }
+
+/* Canvas blending Off override */
+html[data-Chroma-canvas-blend="off"] .Root__right-sidebar::before {
+  display: none !important;
+}
+html[data-Chroma-canvas-blend="off"] .Root__right-sidebar .main-nowPlayingView-canvasVisualEnhancement,
+html[data-Chroma-canvas-blend="off"] .Root__right-sidebar [data-canvas-surface] {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Dynamic accents Off override (clean neutral white/silver) */
+html[data-Chroma-accents="off"] {
+  --Chroma-accent: #e4e4e7 !important;
+  --Chroma-accent-rgb: 228, 228, 231 !important;
+  --Chroma-accent-soft: rgba(228, 228, 231, 0.14) !important;
+}
+
+/* Podcasts toggle Off override (re-enables CSS-hidden podcast elements cleanly) */
+html[data-Chroma-hide-podcasts="off"] a[href="/collection/episodes"],
+html[data-Chroma-hide-podcasts="off"] li:has(> a[href="/collection/episodes"]),
+html[data-Chroma-hide-podcasts="off"] div[role="listitem"]:has(a[href="/collection/episodes"]),
+html[data-Chroma-hide-podcasts="off"] a[href*="/genre/podcasts"],
+html[data-Chroma-hide-podcasts="off"] a[href*="/genre/0JQ5DArNBzkmxXHCqFLx2J"],
+html[data-Chroma-hide-podcasts="off"] a[href*="/genre/audiobooks"],
+html[data-Chroma-hide-podcasts="off"] a[href*="/genre/0JQ5DAqbMKFziKOoyZO0Q1"],
+html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/show/"]),
+html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/episode/"]),
+html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/audiobook/"]),
+html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/show/"]),
+html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/episode/"]),
+html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/audiobook/"]),
+html[data-Chroma-hide-podcasts="off"] section.main-shelf-shelf,
+html[data-Chroma-hide-podcasts="off"] section[data-testid="component-shelf"] {
+  display: revert !important;
+  min-height: revert !important;
+  contain-intrinsic-size: revert !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 12. Full Optimization Mode (`html.Chroma-optimized`)
+ *     Zero GPU blur/backdrop-filter, zero keyframes, zero VRAM compositing waste.
+ *     Replaces dynamic mesh/cover with a single ultra-lightweight static gradient.
+ * ---------------------------------------------------------------------------- */
+html.Chroma-optimized #Chroma-bg-root {
+  background: linear-gradient(
+    145deg,
+    var(--Chroma-primary) 0%,
+    var(--Chroma-base) 58%,
+    #090a0d 100%
+  ) !important;
+}
+
+html.Chroma-optimized #Chroma-bg-root *,
+html.Chroma-optimized .Chroma-cover-main,
+html.Chroma-optimized .Chroma-cover-orbit,
+html.Chroma-optimized .Chroma-gradient-slot,
+html.Chroma-optimized .Chroma-ambient-sheen,
+html.Chroma-optimized .Chroma-ambient-wave,
+html.Chroma-optimized .Chroma-ambient-light {
+  animation: none !important;
+  will-change: auto !important;
+  filter: none !important;
+}
+
+html.Chroma-optimized .Chroma-bg-cover-layer,
+html.Chroma-optimized .Chroma-bg-gradient-layer,
+html.Chroma-optimized .Root__right-sidebar::before {
+  display: none !important;
+}
+
+html.Chroma-optimized .Root__nav-bar,
+html.Chroma-optimized .Root__main-view,
+html.Chroma-optimized .Root__right-sidebar > div,
+html.Chroma-optimized .main-nowPlayingBar-container,
+html.Chroma-optimized .Root__right-sidebar .main-nowPlayingView-section,
+html.Chroma-optimized .Root__right-sidebar .main-nowPlayingView-aboutArtist,
+html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background,
+html.Chroma-optimized .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
+html.Chroma-optimized .main-trackList-trackListHeaderStuck,
+html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ,
+html.Chroma-optimized .marketplace-header {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.Chroma-optimized .Root__nav-bar,
+html.Chroma-optimized .Root__main-view,
+html.Chroma-optimized .Root__right-sidebar > div,
+html.Chroma-optimized .main-nowPlayingBar-container {
+  background-color: rgba(12, 13, 18, 0.84) !important;
+}
+
+html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background,
+html.Chroma-optimized .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
+html.Chroma-optimized .main-trackList-trackListHeaderStuck {
+  background-color: var(--Chroma-base) !important;
+}
+
+html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
+  background: var(--Chroma-base) !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 13. Native-Feeling "Chroma" Settings Section (`/preferences`)
+ * ---------------------------------------------------------------------------- */
+.Chroma-settings-section {
+  margin: 20px 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.Chroma-settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px;
+}
+
+.Chroma-settings-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.Chroma-settings-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.64);
+}
+
+.Chroma-set-group {
+  background-color: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.Chroma-set-group-title {
+  margin: 0 0 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(245, 245, 247, 0.52);
+}
+
+.Chroma-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.Chroma-set-group > .Chroma-set-row:first-of-type {
+  padding-top: 4px;
+  border-top: none;
+}
+
+.Chroma-set-row-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.Chroma-set-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.Chroma-set-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+
+.Chroma-set-desc {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.58);
+  line-height: 1.4;
+}
+
+.Chroma-set-action {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.Chroma-watcher-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* iOS / Chroma Toggle Switch */
+.Chroma-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.Chroma-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.Chroma-switch-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--Chroma-radius-pill);
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.Chroma-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.Chroma-switch input:checked + .Chroma-switch-track {
+  background-color: var(--Chroma-accent);
+  border-color: var(--Chroma-accent);
+}
+
+.Chroma-switch input:checked + .Chroma-switch-track::after {
+  transform: translateX(20px);
+  background-color: #0d0d10;
+}
+
+/* Segmented Control */
+.Chroma-segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--Chroma-radius-pill);
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.Chroma-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.72);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: var(--Chroma-radius-pill);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.Chroma-seg-btn:hover {
+  color: #ffffff;
+}
+
+.Chroma-seg-btn.is-active {
+  background-color: var(--Chroma-accent-soft);
+  color: var(--Chroma-accent);
+}
+
+/* Minimal Slider */
+.Chroma-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.Chroma-slider {
+  appearance: none;
+  width: 132px;
+  height: 5px;
+  border-radius: var(--Chroma-radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+.Chroma-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--Chroma-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.Chroma-slider-val {
+  min-width: 34px;
+  text-align: right;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.74);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pill Buttons & Status Badges */
+.Chroma-btn-pill {
+  appearance: none;
+  cursor: pointer;
+  border-radius: var(--Chroma-radius-pill);
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.Chroma-btn-pill:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.Chroma-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--Chroma-radius-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.68);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.Chroma-status-badge.is-connected {
+  color: #d4f5df;
+  background-color: rgba(74, 222, 128, 0.12);
+  border-color: rgba(74, 222, 128, 0.26);
+}
+
+.Chroma-status-badge.is-active {
+  color: var(--Chroma-accent);
+  background-color: var(--Chroma-accent-soft);
+  border-color: rgba(var(--Chroma-accent-rgb), 0.34);
+}
+
+/* Custom Process Tag List */
+.Chroma-proc-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.Chroma-proc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.Chroma-proc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--Chroma-radius-pill);
+  font-size: 0.78rem;
+  color: rgba(245, 245, 247, 0.84);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.Chroma-proc-remove {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.55);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.Chroma-proc-remove:hover {
+  color: #ffffff;
+}
+
+.Chroma-proc-add {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.Chroma-proc-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--Chroma-radius-pill);
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: #f5f5f7;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  outline: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.Chroma-proc-input:focus {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(var(--Chroma-accent-rgb), 0.36);
+}

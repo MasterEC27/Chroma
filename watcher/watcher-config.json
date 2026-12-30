@@ -1,0 +1,17 @@
+﻿{
+    "port":  49173,
+    "pollIntervalMs":  3500,
+    "detectFullscreen":  true,
+    "processes":  [
+                      "valorant.exe",
+                      "cs2.exe",
+                      "fortniteclient-win64-shipping.exe",
+                      "cyberpunk2077.exe",
+                      "eldenring.exe",
+                      "gta5.exe",
+                      "blender.exe",
+                      "adobe premiere pro.exe",
+                      "resolve.exe",
+                      "obs64.exe"
+                  ]
+}
