@@ -15,8 +15,7 @@
 (function ChromaTheme() {
   "use strict";
 
-  const SETTINGS_KEY = "chroma_settings";
-  const LEGACY_BG_KEY = "Chroma:bgMode";
+  const STORAGE_KEY = "chroma_theme_settings_v1";
   const WATCHER_BASE_URL = "http://127.0.0.1:49173";
 
   const MODE_COVER = "cover";
@@ -74,7 +73,10 @@
     /^\/(show|episode|audiobook|collection\/episodes)\b|\/genre\/(podcasts|audiobooks|0JQ5DArNBzkmxXHCqFLx2J|0JQ5DAqbMKFziKOoyZO0Q1)/i;
 
   const state = {
-    settings: loadSettings(),
+    settings: {
+      ...DEFAULT_SETTINGS,
+      customProcesses: [...DEFAULT_SETTINGS.customProcesses],
+    },
     activeCoverSlot: 0,
     activeGradientSlot: 0,
     lastTrackKey: null,
@@ -102,30 +104,62 @@
   };
 
   /* --------------------------------------------------------------------------
-   * 1. Settings Persistence & Live Application
+   * 1. Unified Settings Persistence (`Spicetify.LocalStorage` + `localStorage` fallback)
+   *    Single STORAGE_KEY across the entire theme. Never overwrites storage on read.
    * -------------------------------------------------------------------------- */
+  function storageGet(key) {
+    try {
+      if (typeof Spicetify !== "undefined" && Spicetify.LocalStorage?.get) {
+        const val = Spicetify.LocalStorage.get(key);
+        if (val !== null && val !== undefined && val !== "") return val;
+      }
+    } catch (_) {
+      // Fall through to window.localStorage
+    }
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      if (typeof Spicetify !== "undefined" && Spicetify.LocalStorage?.set) {
+        Spicetify.LocalStorage.set(key, value);
+      }
+    } catch (_) {
+      // Ignore Spicetify.LocalStorage write error
+    }
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (_) {
+      // Ignore window.localStorage write error
+    }
+  }
+
   function loadSettings() {
     try {
-      const raw = window.localStorage.getItem(SETTINGS_KEY);
+      const raw = storageGet(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           return {
             ...DEFAULT_SETTINGS,
             ...parsed,
+            panelOpacity: clamp(
+              Number(parsed.panelOpacity ?? DEFAULT_SETTINGS.panelOpacity),
+              18,
+              65
+            ),
             customProcesses: Array.isArray(parsed.customProcesses)
-              ? parsed.customProcesses
+              ? parsed.customProcesses.filter((p) => typeof p === "string" && p.trim() !== "")
               : [...DEFAULT_SETTINGS.customProcesses],
           };
         }
       }
-      // Migrate legacy bgMode key if present
-      const legacy = window.localStorage.getItem(LEGACY_BG_KEY);
-      if (legacy === MODE_COVER || legacy === MODE_GRADIENT) {
-        return { ...DEFAULT_SETTINGS, bgMode: legacy };
-      }
     } catch (_) {
-      // Ignore storage errors
+      // Return defaults in memory without overwriting storage
     }
     return {
       ...DEFAULT_SETTINGS,
@@ -133,12 +167,11 @@
     };
   }
 
-  function saveSettings() {
+  function saveSettings(settingsObj = state.settings) {
     try {
-      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
-      window.localStorage.setItem(LEGACY_BG_KEY, state.settings.bgMode);
+      storageSet(STORAGE_KEY, JSON.stringify(settingsObj));
     } catch (_) {
-      // Ignore storage errors
+      // Ignore serialization/storage errors
     }
   }
 
@@ -1036,30 +1069,6 @@
     } catch (_) {
       // Optional
     }
-
-    try {
-      if (Spicetify.Menu?.Item) {
-        const bgItem = new Spicetify.Menu.Item(
-          state.settings.bgMode === MODE_COVER
-            ? "Chroma: Blurred Cover"
-            : "Chroma: Ambient Gradient",
-          state.settings.bgMode === MODE_COVER,
-          toggleBackgroundMode
-        );
-        bgItem.register();
-        state.menuBgItem = bgItem;
-
-        const optItem = new Spicetify.Menu.Item(
-          "Chroma: Full Optimization Mode",
-          state.opt.active,
-          toggleManualOptimization
-        );
-        optItem.register();
-        state.menuOptItem = optItem;
-      }
-    } catch (_) {
-      // Optional
-    }
   }
 
   /* --------------------------------------------------------------------------
@@ -1124,11 +1133,14 @@
 
     const valueLabel = createEl("span", "Chroma-slider-val", `${currentVal}${suffix}`);
 
-    input.addEventListener("input", () => {
+    const onSliderChange = () => {
       const v = Number(input.value);
       valueLabel.textContent = `${v}${suffix}`;
       updateSetting(settingKey, v, { skipUISync: true });
-    });
+    };
+
+    input.addEventListener("input", onSliderChange);
+    input.addEventListener("change", onSliderChange);
 
     wrap.append(input, valueLabel);
     return wrap;
@@ -1221,8 +1233,11 @@
         "Theme customization, dynamic background effects, and performance optimization."
       )
     );
-    const optPill = createEl("span", "Chroma-status-badge", "");
+    const optPill = createEl("button", "Chroma-status-badge Chroma-status-toggle", "");
+    optPill.type = "button";
     optPill.id = "Chroma-opt-active-badge";
+    optPill.title = "Click to toggle Full Optimization Mode";
+    optPill.addEventListener("click", toggleManualOptimization);
     header.append(titleWrap, optPill);
     section.appendChild(header);
 
@@ -1385,10 +1400,10 @@
         else if (state.opt.reason === "framedrop") label = "Optimized (Auto FPS)";
         else if (state.opt.reason === "manual") label = "Optimized (Manual)";
         optBadge.textContent = label;
-        optBadge.className = "Chroma-status-badge is-active";
+        optBadge.className = "Chroma-status-badge Chroma-status-toggle is-active";
       } else {
         optBadge.textContent = "Full Visual Mode";
-        optBadge.className = "Chroma-status-badge";
+        optBadge.className = "Chroma-status-badge Chroma-status-toggle";
       }
     }
 
@@ -1441,8 +1456,14 @@
 
   function injectSettingsSectionIfNeeded() {
     const pathname = Spicetify.Platform?.History?.location?.pathname || "";
-    if (pathname !== "/preferences") return;
-    if (document.getElementById("Chroma-settings-root")) return;
+    const existing = document.getElementById("Chroma-settings-root");
+
+    if (pathname !== "/preferences") {
+      if (existing) existing.remove();
+      return;
+    }
+
+    if (existing) return;
 
     // Locate Spotify's native Settings container
     const firstSettingsRow = document.querySelector(".x-settings-row");
@@ -1625,8 +1646,8 @@
     const schedulePass = () => {
       if (scheduled) return;
       scheduled = true;
-      // Reduce observer frequency in Optimization Mode
-      const delay = state.opt.active ? 550 : 140;
+      // Lightweight debounce to avoid layout thrashing during fast scroll
+      const delay = state.opt.active ? 700 : 260;
       timerId = window.setTimeout(() => {
         scheduled = false;
         window.requestAnimationFrame(() => {
@@ -1650,6 +1671,7 @@
 
     if (Spicetify.Platform?.History?.listen) {
       Spicetify.Platform.History.listen(() => {
+        injectSettingsSectionIfNeeded();
         schedulePass();
         window.setTimeout(injectSettingsSectionIfNeeded, 220);
       });
@@ -1672,11 +1694,16 @@
       typeof Spicetify === "undefined" ||
       !Spicetify.Player ||
       !Spicetify.Platform ||
+      (!Spicetify.LocalStorage && typeof window.localStorage === "undefined") ||
       !document.querySelector(".Root__top-container")
     ) {
       window.setTimeout(init, 250);
       return;
     }
+
+    // Load persisted user settings FIRST before mounting UI or observers
+    state.settings = loadSettings();
+    applySettingsToDOM();
 
     mountBackgroundLayer();
     registerToggleControls();

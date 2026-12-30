@@ -263,48 +263,45 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   opacity: 1;
 }
 
-/* Sinuous liquid mesh layer 1: pure alpha blend (no cross-hue green tinting) */
+/* Sinuous liquid mesh layer 1: pure radial gradients (zero live GPU filter: blur) */
 .Chroma-ambient-sheen {
   position: absolute;
   inset: -18%;
   opacity: 0.44;
   background:
-    radial-gradient(ellipse 52% 84% at 14% 56%, var(--Chroma-secondary) 0%, transparent 74%),
-    radial-gradient(ellipse 82% 42% at 48% 90%, var(--Chroma-secondary) 0%, transparent 74%),
-    radial-gradient(ellipse 78% 72% at 52% 48%, var(--Chroma-center-bridge) 0%, transparent 76%),
-    radial-gradient(ellipse 68% 60% at 82% 38%, var(--Chroma-primary) 0%, transparent 76%);
-  filter: blur(44px);
+    radial-gradient(ellipse 56% 86% at 14% 56%, var(--Chroma-secondary) 0%, transparent 74%),
+    radial-gradient(ellipse 84% 46% at 48% 90%, var(--Chroma-secondary) 0%, transparent 74%),
+    radial-gradient(ellipse 80% 74% at 52% 48%, var(--Chroma-center-bridge) 0%, transparent 76%),
+    radial-gradient(ellipse 72% 64% at 82% 38%, var(--Chroma-primary) 0%, transparent 76%);
   mix-blend-mode: normal;
   will-change: transform;
   animation: Chroma-orb-drift-b 19s ease-in-out infinite alternate;
 }
 
-/* Sinuous liquid mesh layer 2: opposing organic wave crossing the entire center */
+/* Sinuous liquid mesh layer 2: opposing organic wave (zero live GPU filter: blur) */
 .Chroma-ambient-wave {
   position: absolute;
   inset: -18%;
   opacity: 0.36;
   background:
-    radial-gradient(ellipse 48% 72% at 18% 28%, var(--Chroma-secondary-soft) 0%, transparent 74%),
-    radial-gradient(ellipse 80% 70% at 48% 52%, var(--Chroma-center-bridge-soft) 0%, transparent 78%),
-    radial-gradient(ellipse 72% 46% at 62% 86%, var(--Chroma-primary) 0%, transparent 76%),
-    radial-gradient(ellipse 64% 70% at 76% 44%, var(--Chroma-primary) 0%, transparent 76%);
-  filter: blur(50px);
+    radial-gradient(ellipse 52% 76% at 18% 28%, var(--Chroma-secondary-soft) 0%, transparent 74%),
+    radial-gradient(ellipse 82% 72% at 48% 52%, var(--Chroma-center-bridge-soft) 0%, transparent 78%),
+    radial-gradient(ellipse 76% 50% at 62% 86%, var(--Chroma-primary) 0%, transparent 76%),
+    radial-gradient(ellipse 68% 74% at 76% 44%, var(--Chroma-primary) 0%, transparent 76%);
   mix-blend-mode: normal;
   will-change: transform;
   animation: Chroma-wave-drift 27s ease-in-out infinite alternate;
 }
 
-/* Pearl-white luminous layer for bright/white/silver covers (strictly capped at 0.22 opacity) */
+/* Pearl-white luminous layer for bright/white/silver covers (zero live GPU filter: blur) */
 .Chroma-ambient-light {
   position: absolute;
   inset: -18%;
   opacity: calc(var(--Chroma-white-strength, 0) * 0.22);
   background:
-    radial-gradient(ellipse 52% 62% at 78% 30%, var(--Chroma-light-tint) 0%, transparent 72%),
-    radial-gradient(ellipse 62% 52% at 46% 24%, var(--Chroma-light-tint) 0%, transparent 76%),
-    radial-gradient(ellipse 40% 68% at 14% 52%, var(--Chroma-light-tint) 0%, transparent 74%);
-  filter: blur(54px);
+    radial-gradient(ellipse 58% 68% at 78% 30%, var(--Chroma-light-tint) 0%, transparent 74%),
+    radial-gradient(ellipse 66% 58% at 46% 24%, var(--Chroma-light-tint) 0%, transparent 78%),
+    radial-gradient(ellipse 46% 72% at 14% 52%, var(--Chroma-light-tint) 0%, transparent 76%);
   mix-blend-mode: screen;
   transition: opacity var(--Chroma-transition-bg);
   will-change: transform, opacity;
@@ -412,11 +409,9 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   border-color: var(--Chroma-border-hover) !important;
 }
 
-/* Left Sidebar — seamless translucent surface, no heavy border or shadow */
+/* Left Sidebar — lightweight translucent surface (no full-screen backdrop-filter) */
 .Root__nav-bar {
   background-color: var(--Chroma-surface-sidebar);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-radius: var(--Chroma-radius-panel);
   border: none;
   box-shadow: none;
@@ -446,11 +441,9 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   box-sizing: border-box;
 }
 
-/* Main View Container — same translucency as sidebars, zero inner dark overlays */
+/* Main View Container — lightweight translucent surface (no full-screen backdrop-filter) */
 .Root__main-view {
   background-color: var(--Chroma-surface-panel) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-radius: var(--Chroma-radius-panel);
   border: none;
   box-shadow: none;
@@ -508,8 +501,6 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
 }
 
 .Root__right-sidebar > div {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   overflow: hidden;
 }
 
@@ -566,8 +557,6 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
 .Root__right-sidebar .main-nowPlayingView-aboutArtist > div,
 .Root__right-sidebar [data-testid="NPV_Panel_OpenDiv"] section {
   background-color: var(--Chroma-surface-card) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--Chroma-border-subtle);
   border-radius: var(--Chroma-radius-card);
 }
@@ -588,8 +577,6 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
 
 .main-nowPlayingBar-container {
   background-color: var(--Chroma-surface-bar);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--Chroma-border-subtle);
   border-radius: var(--Chroma-radius-panel);
   padding: 0 12px;
@@ -896,15 +883,15 @@ button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
   background:
     linear-gradient(
       180deg,
-      rgba(12, 13, 18, 0.32) 0%,
-      rgba(10, 11, 16, 0.42) 100%
+      rgba(12, 13, 18, 0.34) 0%,
+      rgba(10, 11, 16, 0.44) 100%
     ),
     rgba(var(--Chroma-primary-rgb, 35, 42, 58), 0.54) !important;
-  backdrop-filter: blur(36px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 16px !important;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38) !important;
   padding: 10px !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
@@ -1311,6 +1298,142 @@ generic-modal .GenericModal {
   border-radius: var(--Chroma-radius-panel);
 }
 
+/* Profile Menu ("Your Updates" included), Context Menus & ALL Submenus
+ * (Share, Add to playlist, Sleep timer, etc.) — 100% pure CSS, lightweight blur(18px). */
+#context-menu ul[role="menu"],
+[data-tippy-root] ul[role="menu"],
+[data-tippy-root] [role="menu"],
+[role="menu"] [role="menu"],
+.main-contextMenu-menu,
+.yp9K_GG6MgsoxKPtPMPE,
+.w3ZKsZqmWIEYbad3RN9N,
+.xBwudyWl0JKIQLuT1MCd,
+.vJteXPWw8QBdBkKMiLZj,
+.zvSFbA8cJN4tIgZeqGdY {
+  background:
+    linear-gradient(180deg, rgba(12, 13, 18, 0.36) 0%, rgba(10, 11, 16, 0.48) 100%),
+    rgba(var(--Chroma-primary-rgb, 35, 42, 58), 0.56) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38) !important;
+  padding: 6px !important;
+}
+
+/* Keep ONLY the direct inner ul inside the Profile popover transparent (no double box),
+ * without stripping the glass off nested submenu portals. */
+.xBwudyWl0JKIQLuT1MCd > ul,
+.xBwudyWl0JKIQLuT1MCd > div > ul,
+.xBwudyWl0JKIQLuT1MCd > .main-contextMenu-menu,
+.xBwudyWl0JKIQLuT1MCd > div > .main-contextMenu-menu {
+  --background-elevated-base: transparent;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+/* Menu items & "Your Updates" rows — crisp text + soft rounded hover */
+#context-menu [role="menuitem"],
+[data-tippy-root] [role="menuitem"],
+.xBwudyWl0JKIQLuT1MCd [role="menuitem"],
+.xBwudyWl0JKIQLuT1MCd a,
+.main-contextMenu-menuItemButton {
+  border-radius: 8px !important;
+  color: rgba(245, 245, 247, 0.92) !important;
+  transition:
+    background-color var(--Chroma-transition-fast),
+    color var(--Chroma-transition-fast);
+}
+
+#context-menu [role="menuitem"]:hover,
+[data-tippy-root] [role="menuitem"]:hover,
+.xBwudyWl0JKIQLuT1MCd [role="menuitem"]:hover,
+.xBwudyWl0JKIQLuT1MCd a:hover,
+.main-contextMenu-menuItemButton:hover,
+.main-contextMenu-menuItemButton:focus-visible {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+/* Subtle horizontal dividers inside menus */
+#context-menu [role="separator"],
+[data-tippy-root] [role="separator"],
+.xBwudyWl0JKIQLuT1MCd hr,
+.main-contextMenu-dividerBefore::before,
+.main-contextMenu-dividerAfter::after {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Unlock ::-webkit-scrollbar* on Chromium 121+ for Profile / Updates / Menus (targeted, no *) */
+.xBwudyWl0JKIQLuT1MCd,
+.xBwudyWl0JKIQLuT1MCd > div,
+.main-contextMenu-menu,
+#context-menu ul[role="menu"],
+[data-tippy-root] ul[role="menu"] {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+  overflow-x: hidden !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar,
+.xBwudyWl0JKIQLuT1MCd > div::-webkit-scrollbar,
+.main-contextMenu-menu::-webkit-scrollbar,
+#context-menu ul[role="menu"]::-webkit-scrollbar,
+[data-tippy-root] ul[role="menu"]::-webkit-scrollbar {
+  width: 7px !important;
+  height: 0 !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar:horizontal,
+.xBwudyWl0JKIQLuT1MCd > div::-webkit-scrollbar:horizontal,
+.main-contextMenu-menu::-webkit-scrollbar:horizontal {
+  display: none !important;
+  height: 0 !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar-button,
+.xBwudyWl0JKIQLuT1MCd > div::-webkit-scrollbar-button,
+.main-contextMenu-menu::-webkit-scrollbar-button,
+#context-menu ul[role="menu"]::-webkit-scrollbar-button,
+[data-tippy-root] ul[role="menu"]::-webkit-scrollbar-button,
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar-corner,
+.main-contextMenu-menu::-webkit-scrollbar-corner {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar-track,
+.xBwudyWl0JKIQLuT1MCd > div::-webkit-scrollbar-track,
+.main-contextMenu-menu::-webkit-scrollbar-track,
+#context-menu ul[role="menu"]::-webkit-scrollbar-track,
+[data-tippy-root] ul[role="menu"]::-webkit-scrollbar-track {
+  margin: 10px 0 !important;
+  background: transparent !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd::-webkit-scrollbar-thumb,
+.xBwudyWl0JKIQLuT1MCd > div::-webkit-scrollbar-thumb,
+.main-contextMenu-menu::-webkit-scrollbar-thumb,
+#context-menu ul[role="menu"]::-webkit-scrollbar-thumb,
+[data-tippy-root] ul[role="menu"]::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  border-radius: var(--Chroma-radius-pill) !important;
+}
+
+.xBwudyWl0JKIQLuT1MCd:hover::-webkit-scrollbar-thumb,
+.xBwudyWl0JKIQLuT1MCd > div:hover::-webkit-scrollbar-thumb,
+.main-contextMenu-menu:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.34) !important;
+}
+
 /* ----------------------------------------------------------------------------
  * 11. Settings Controls: Animation, Intensity, Canvas Blend, Podcasts & Accents
  * ---------------------------------------------------------------------------- */
@@ -1451,23 +1574,42 @@ html.Chroma-optimized .main-trackList-trackListHeaderStuck {
   background-color: var(--Chroma-base) !important;
 }
 
-html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
+html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ,
+html.Chroma-optimized #context-menu ul[role="menu"],
+html.Chroma-optimized [data-tippy-root] ul[role="menu"],
+html.Chroma-optimized [data-tippy-root] [role="menu"],
+html.Chroma-optimized .main-contextMenu-menu,
+html.Chroma-optimized .yp9K_GG6MgsoxKPtPMPE,
+html.Chroma-optimized .w3ZKsZqmWIEYbad3RN9N,
+html.Chroma-optimized .xBwudyWl0JKIQLuT1MCd,
+html.Chroma-optimized .vJteXPWw8QBdBkKMiLZj,
+html.Chroma-optimized .zvSFbA8cJN4tIgZeqGdY {
   background: var(--Chroma-base) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* ----------------------------------------------------------------------------
  * 13. Native-Feeling "Chroma" Settings Section (`/preferences`)
  * ---------------------------------------------------------------------------- */
 .Chroma-settings-section {
-  margin: 20px 0 32px;
+  max-width: 900px;
+  width: 100%;
+  margin: 24px auto 36px;
+  padding: 0 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  box-sizing: border-box;
+}
+
+.contentSpacing .Chroma-settings-section {
+  padding: 0;
 }
 
 .Chroma-settings-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 0 2px;
@@ -1475,7 +1617,7 @@ html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
 
 .Chroma-settings-title {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #f5f5f7;
@@ -1491,7 +1633,7 @@ html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
   background-color: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 14px;
-  padding: 18px 20px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1510,8 +1652,8 @@ html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding-top: 12px;
+  gap: 12px 24px;
+  padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.055);
 }
 
@@ -1719,6 +1861,26 @@ html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ {
   color: var(--Chroma-accent);
   background-color: var(--Chroma-accent-soft);
   border-color: rgba(var(--Chroma-accent-rgb), 0.34);
+}
+
+.Chroma-status-toggle {
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.Chroma-status-toggle:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.Chroma-status-toggle.is-active:hover {
+  filter: brightness(1.12);
 }
 
 /* Custom Process Tag List */
