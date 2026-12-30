@@ -34,6 +34,7 @@
     optAutoWatcher: true,
     optDetectFullscreen: true,
     customProcesses: [
+      "rocketleague.exe",
       "valorant.exe",
       "cs2.exe",
       "fortniteclient-win64-shipping.exe",
@@ -79,7 +80,11 @@
     },
     activeCoverSlot: 0,
     activeGradientSlot: 0,
+    coverDormantTimer: null,
+    gradDormantTimer: null,
     lastTrackKey: null,
+    lastCoverImg: null,
+    lastCoverUrl: null,
     syncToken: 0,
     currentPalette: { ...DEFAULT_PALETTE },
     topbarBtn: null,
@@ -179,6 +184,10 @@
     state.settings[key] = value;
     saveSettings();
     applySettingsToDOM();
+
+    if (key === "colorIntensity" && state.lastCoverImg) {
+      refreshActiveCoverTextures();
+    }
 
     if (key === "hidePodcasts") {
       if (value) {
@@ -583,15 +592,86 @@
             fallbackPalette = buildPaletteFromHslPair(primary, secondary || null, hasRealGreen);
           }
 
-          resolve({ whiteStrength, hasRealGreen, fallbackPalette });
+          resolve({ whiteStrength, hasRealGreen, fallbackPalette, img });
         } catch (_) {
-          resolve({ whiteStrength: 0, hasRealGreen: false, fallbackPalette: null });
+          resolve({ whiteStrength: 0, hasRealGreen: false, fallbackPalette: null, img: null });
         }
       };
 
-      img.onerror = () => resolve({ whiteStrength: 0, hasRealGreen: false, fallbackPalette: null });
+      img.onerror = () =>
+        resolve({ whiteStrength: 0, hasRealGreen: false, fallbackPalette: null, img: null });
       img.src = url;
     });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 2b. Offscreen Pre-Blurred Cover Texture Generator (Zero Live GPU Blur)
+   *     Renders a 160x160 pre-blurred & color-graded JPEG dataURL once per track
+   *     so the GPU only performs cheap bilinear-upscaled transforms at 60fps.
+   * -------------------------------------------------------------------------- */
+  const COVER_BLUR_PRESETS = {
+    sober: {
+      main: "blur(7.5px) saturate(1.15) contrast(1.04) brightness(0.6)",
+      orbit: "blur(6px) saturate(1.25) contrast(1.05) brightness(0.66)",
+    },
+    balanced: {
+      main: "blur(7px) saturate(1.65) contrast(1.14) brightness(0.76)",
+      orbit: "blur(5.5px) saturate(1.8) contrast(1.16) brightness(0.84)",
+    },
+    vivid: {
+      main: "blur(6.5px) saturate(1.95) contrast(1.18) brightness(0.84)",
+      orbit: "blur(5px) saturate(2.1) contrast(1.2) brightness(0.92)",
+    },
+  };
+
+  let _blurCanvas = null;
+  let _blurCtx = null;
+
+  function renderPreBlurredTexture(img, filterStr) {
+    if (!img) return null;
+    try {
+      const size = 160;
+      const bleed = 22;
+      if (!_blurCanvas) {
+        _blurCanvas = document.createElement("canvas");
+        _blurCanvas.width = size;
+        _blurCanvas.height = size;
+        _blurCtx = _blurCanvas.getContext("2d", { alpha: false });
+      }
+      if (!_blurCtx) return null;
+
+      _blurCtx.save();
+      _blurCtx.filter = filterStr;
+      _blurCtx.drawImage(img, -bleed, -bleed, size + bleed * 2, size + bleed * 2);
+      _blurCtx.restore();
+
+      return _blurCanvas.toDataURL("image/jpeg", 0.88);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function generatePreBlurredCoverPair(img) {
+    if (!img) return null;
+    const preset =
+      COVER_BLUR_PRESETS[state.settings.colorIntensity] || COVER_BLUR_PRESETS.balanced;
+    const mainDataUrl = renderPreBlurredTexture(img, preset.main);
+    const orbitDataUrl = renderPreBlurredTexture(img, preset.orbit);
+    if (!mainDataUrl || !orbitDataUrl) return null;
+    return { main: mainDataUrl, orbit: orbitDataUrl };
+  }
+
+  function refreshActiveCoverTextures() {
+    if (!state.lastCoverImg || state.coverSlots.length !== 2) return;
+    const pair = generatePreBlurredCoverPair(state.lastCoverImg);
+    if (!pair) return;
+    const activeSlot = state.coverSlots[state.activeCoverSlot];
+    if (!activeSlot) return;
+    const mainEl = activeSlot.querySelector(".Chroma-cover-main");
+    const orbitEl = activeSlot.querySelector(".Chroma-cover-orbit");
+    if (mainEl) mainEl.style.backgroundImage = `url("${pair.main}")`;
+    if (orbitEl) orbitEl.style.backgroundImage = `url("${pair.orbit}")`;
+    activeSlot.classList.remove("is-fallback-blur");
   }
 
   /* --------------------------------------------------------------------------
@@ -599,7 +679,7 @@
    * -------------------------------------------------------------------------- */
   function createCoverSlot(isActive) {
     const slot = document.createElement("div");
-    slot.className = isActive ? "Chroma-cover-slot is-active" : "Chroma-cover-slot";
+    slot.className = isActive ? "Chroma-cover-slot is-active" : "Chroma-cover-slot is-dormant";
 
     const main = document.createElement("div");
     main.className = "Chroma-cover-main";
@@ -636,7 +716,7 @@
     const gradA = document.createElement("div");
     gradA.className = "Chroma-gradient-slot is-active";
     const gradB = document.createElement("div");
-    gradB.className = "Chroma-gradient-slot";
+    gradB.className = "Chroma-gradient-slot is-dormant";
 
     const sheen = document.createElement("div");
     sheen.className = "Chroma-ambient-sheen";
@@ -670,8 +750,10 @@
     ].join(", ");
   }
 
-  function applyPalette(palette, coverUrl) {
+  function applyPalette(palette, coverUrl, coverImg = null) {
     state.currentPalette = palette;
+    state.lastCoverUrl = coverUrl || null;
+    state.lastCoverImg = coverImg || null;
 
     const rootStyle = document.documentElement.style;
     const primaryRgbStr =
@@ -694,10 +776,18 @@
       const prevSlot = state.gradientSlots[state.activeGradientSlot];
       const nextSlot = state.gradientSlots[nextIdx];
 
+      nextSlot.classList.remove("is-dormant");
       nextSlot.style.backgroundImage = composeAmbientGradient(palette);
       nextSlot.classList.add("is-active");
       prevSlot.classList.remove("is-active");
       state.activeGradientSlot = nextIdx;
+
+      if (state.gradDormantTimer) window.clearTimeout(state.gradDormantTimer);
+      state.gradDormantTimer = window.setTimeout(() => {
+        if (!prevSlot.classList.contains("is-active")) {
+          prevSlot.classList.add("is-dormant");
+        }
+      }, 960);
     }
 
     if (state.coverSlots.length === 2) {
@@ -705,18 +795,38 @@
       const prevSlot = state.coverSlots[state.activeCoverSlot];
       const nextSlot = state.coverSlots[nextIdx];
 
-      const bgValue = coverUrl
-        ? `url("${coverUrl}")`
-        : composeAmbientGradient(palette);
-
+      const preBlurred = generatePreBlurredCoverPair(coverImg);
       const mainEl = nextSlot.querySelector(".Chroma-cover-main");
       const orbitEl = nextSlot.querySelector(".Chroma-cover-orbit");
-      if (mainEl) mainEl.style.backgroundImage = bgValue;
-      if (orbitEl) orbitEl.style.backgroundImage = bgValue;
 
+      if (preBlurred) {
+        nextSlot.classList.remove("is-fallback-blur");
+        if (mainEl) mainEl.style.backgroundImage = `url("${preBlurred.main}")`;
+        if (orbitEl) orbitEl.style.backgroundImage = `url("${preBlurred.orbit}")`;
+      } else {
+        const bgValue = coverUrl
+          ? `url("${coverUrl}")`
+          : composeAmbientGradient(palette);
+        nextSlot.classList.toggle("is-fallback-blur", Boolean(coverUrl));
+        if (mainEl) mainEl.style.backgroundImage = bgValue;
+        if (orbitEl) orbitEl.style.backgroundImage = bgValue;
+      }
+
+      nextSlot.classList.remove("is-dormant");
       nextSlot.classList.add("is-active");
       prevSlot.classList.remove("is-active");
       state.activeCoverSlot = nextIdx;
+
+      if (state.coverDormantTimer) window.clearTimeout(state.coverDormantTimer);
+      state.coverDormantTimer = window.setTimeout(() => {
+        if (!prevSlot.classList.contains("is-active")) {
+          prevSlot.classList.add("is-dormant");
+          const prevMain = prevSlot.querySelector(".Chroma-cover-main");
+          const prevOrbit = prevSlot.querySelector(".Chroma-cover-orbit");
+          if (prevMain) prevMain.style.backgroundImage = "none";
+          if (prevOrbit) prevOrbit.style.backgroundImage = "none";
+        }
+      }, 960);
     }
   }
 
@@ -788,7 +898,7 @@
         lightTint: buildLightTint(basePalette.primary),
       };
 
-      applyPalette(finalPalette, coverUrl);
+      applyPalette(finalPalette, coverUrl, canvasAnalysis.img || null);
       return true;
     } catch (_) {
       return false;
@@ -986,8 +1096,13 @@
   }
 
   function startWatcherPolling() {
-    pollWatcherStatus();
-    window.setInterval(pollWatcherStatus, 4000);
+    const loop = async () => {
+      await pollWatcherStatus();
+      // Poll every 4s when connected, back off to 20s when offline to avoid idle wake-ups
+      const nextDelay = state.opt.watcherConnected ? 4000 : 20000;
+      window.setTimeout(loop, nextDelay);
+    };
+    loop();
   }
 
   /* --------------------------------------------------------------------------
@@ -1520,12 +1635,13 @@
       let hasVisibleSibling = false;
       for (let i = 0; i < children.length; i++) {
         const child = children[i];
-        if (child.getAttribute("data-Chroma-hidden") !== "true") {
-          const style = window.getComputedStyle(child);
-          if (style.display !== "none") {
-            hasVisibleSibling = true;
-            break;
-          }
+        if (
+          child.getAttribute("data-Chroma-hidden") !== "true" &&
+          !child.hidden &&
+          child.style.display !== "none"
+        ) {
+          hasVisibleSibling = true;
+          break;
         }
       }
 
@@ -1546,7 +1662,9 @@
   function cleanPodcastElements() {
     if (!state.settings.hidePodcasts || isMarketplaceRoute()) return;
 
-    const chips = document.querySelectorAll(
+    const mainView = document.querySelector(".Root__main-view") || document;
+
+    const chips = mainView.querySelectorAll(
       '[data-encore-id="chip"], button[role="checkbox"], button[role="tab"], [data-testid="home-filters"] button, [data-testid="search-category-card"]'
     );
     for (let i = 0; i < chips.length; i++) {
@@ -1558,7 +1676,7 @@
       }
     }
 
-    const shelves = document.querySelectorAll(
+    const shelves = mainView.querySelectorAll(
       'section[data-testid="component-shelf"], section.main-shelf-shelf, [data-testid="grid-search-results"] section'
     );
     for (let i = 0; i < shelves.length; i++) {
@@ -1594,9 +1712,11 @@
       if (cards.length > 0) {
         let visibleCards = 0;
         for (let j = 0; j < cards.length; j++) {
+          const card = cards[j];
           if (
-            cards[j].getAttribute("data-Chroma-hidden") !== "true" &&
-            window.getComputedStyle(cards[j]).display !== "none"
+            card.getAttribute("data-Chroma-hidden") !== "true" &&
+            !card.hidden &&
+            card.style.display !== "none"
           ) {
             visibleCards++;
             break;
@@ -1608,7 +1728,7 @@
       }
     }
 
-    const podcastLinks = document.querySelectorAll(
+    const podcastLinks = mainView.querySelectorAll(
       'a[href^="/show/"], a[href^="/episode/"], a[href^="/audiobook/"], a[href="/collection/episodes"]'
     );
     for (let i = 0; i < podcastLinks.length; i++) {
@@ -1624,7 +1744,7 @@
       if (container) hideElement(container);
     }
 
-    const banners = document.querySelectorAll(
+    const banners = mainView.querySelectorAll(
       '[data-testid="billboard"], [data-testid="home-banner"], [data-testid="promo-banner"]'
     );
     for (let i = 0; i < banners.length; i++) {
@@ -1647,7 +1767,7 @@
       if (scheduled) return;
       scheduled = true;
       // Lightweight debounce to avoid layout thrashing during fast scroll
-      const delay = state.opt.active ? 700 : 260;
+      const delay = state.opt.active ? 750 : 350;
       timerId = window.setTimeout(() => {
         scheduled = false;
         window.requestAnimationFrame(() => {
@@ -1657,17 +1777,21 @@
       }, delay);
     };
 
-    const target = document.querySelector(".Root__top-container") || document.body;
     const observer = new MutationObserver((mutations) => {
       for (let i = 0; i < mutations.length; i++) {
-        if (mutations[i].addedNodes.length > 0) {
-          schedulePass();
-          return;
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) {
+            schedulePass();
+            return;
+          }
         }
       }
     });
 
-    observer.observe(target, { childList: true, subtree: true });
+    // Observe only main view (excludes now-playing timer ticks, canvas video, and tooltips)
+    const mainTarget = document.querySelector(".Root__main-view") || document.querySelector(".Root__top-container") || document.body;
+    observer.observe(mainTarget, { childList: true, subtree: true });
 
     if (Spicetify.Platform?.History?.listen) {
       Spicetify.Platform.History.listen(() => {

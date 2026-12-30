@@ -181,29 +181,60 @@ body,
   contain: strict;
 }
 
-/* Mode A: Living Multi-Layer Orbiting Cover Art (Apple Music / Playbar Shader) */
+/* Mode A: Living Multi-Layer Orbiting Cover Art (Pre-blurred offscreen canvas texture — zero live GPU blur) */
 .Chroma-bg-cover-layer {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity var(--Chroma-transition-bg);
+  visibility: hidden;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 900ms;
   will-change: opacity;
 }
 
 body[data-Chroma-bg="cover"] .Chroma-bg-cover-layer {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 0s;
+}
+
+/* Pause & release GPU layers for whichever background mode is currently inactive */
+body[data-Chroma-bg="cover"] .Chroma-bg-gradient-layer,
+body[data-Chroma-bg="cover"] .Chroma-bg-gradient-layer *,
+body[data-Chroma-bg="gradient"] .Chroma-bg-cover-layer,
+body[data-Chroma-bg="gradient"] .Chroma-bg-cover-layer * {
+  animation-play-state: paused !important;
+  will-change: auto !important;
 }
 
 .Chroma-cover-slot {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity var(--Chroma-transition-bg);
+  visibility: hidden;
+  isolation: isolate;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 900ms;
   will-change: opacity;
 }
 
 .Chroma-cover-slot.is-active {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 0s;
+}
+
+.Chroma-cover-slot.is-dormant,
+.Chroma-cover-slot.is-dormant *,
+.Chroma-gradient-slot.is-dormant {
+  animation-play-state: paused !important;
+  will-change: auto !important;
 }
 
 .Chroma-cover-main,
@@ -216,16 +247,23 @@ body[data-Chroma-bg="cover"] .Chroma-bg-cover-layer {
   will-change: transform;
 }
 
+/* Cover textures are pre-blurred & color-graded once on an offscreen canvas in theme.js */
 .Chroma-cover-main {
-  filter: blur(58px) saturate(1.65) contrast(1.14) brightness(0.76);
   animation: Chroma-cover-spin-main 34s linear infinite;
 }
 
 .Chroma-cover-orbit {
   opacity: 0.62;
-  filter: blur(46px) saturate(1.8) contrast(1.16) brightness(0.84);
   mix-blend-mode: lighten;
   animation: Chroma-cover-spin-orbit 26s linear infinite;
+}
+
+/* Fallback if a cover ever fails CORS canvas pre-blur */
+.Chroma-cover-slot.is-fallback-blur .Chroma-cover-main {
+  filter: blur(52px) saturate(1.65) contrast(1.14) brightness(0.76);
+}
+.Chroma-cover-slot.is-fallback-blur .Chroma-cover-orbit {
+  filter: blur(42px) saturate(1.8) contrast(1.16) brightness(0.84);
 }
 
 /* Calibrated readability scrim for Mode A (keeps real cover colors vivid & legible) */
@@ -242,25 +280,39 @@ body[data-Chroma-bg="cover"] .Chroma-bg-cover-layer {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity var(--Chroma-transition-bg);
+  visibility: hidden;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 900ms;
   will-change: opacity;
 }
 
 body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 0s;
 }
 
 .Chroma-gradient-slot {
   position: absolute;
   inset: -16%;
   opacity: 0;
-  transition: opacity var(--Chroma-transition-bg);
+  visibility: hidden;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 900ms;
   will-change: opacity, transform;
   animation: Chroma-orb-drift-a 22s ease-in-out infinite alternate;
 }
 
 .Chroma-gradient-slot.is-active {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--Chroma-transition-bg),
+    visibility 0s linear 0s;
 }
 
 /* Sinuous liquid mesh layer 1: pure radial gradients (zero live GPU filter: blur) */
@@ -475,18 +527,17 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   position: relative;
 }
 
-/* Subtle ambient glow bleeding gently beyond the Right Sidebar boundary */
+/* Subtle ambient glow bleeding gently beyond the Right Sidebar boundary (pure radial gradients, zero live blur) */
 .Root__right-sidebar::before {
   content: "";
   position: absolute;
-  inset: -14px -10px -10px -28px;
+  inset: -24px -16px -16px -36px;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 82% 58% at 62% 32%, var(--Chroma-primary) 0%, transparent 72%),
-    radial-gradient(ellipse 70% 50% at 48% 76%, var(--Chroma-secondary) 0%, transparent 74%);
-  filter: blur(36px);
-  opacity: 0.42;
+    radial-gradient(ellipse 78% 54% at 60% 34%, var(--Chroma-primary) 0%, transparent 74%),
+    radial-gradient(ellipse 68% 48% at 48% 74%, var(--Chroma-secondary) 0%, transparent 76%);
+  opacity: 0.34;
 }
 
 .Root__right-sidebar > div,
@@ -666,9 +717,9 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
 
 .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
 .main-trackList-trackListHeaderStuck {
-  background-color: rgba(14, 14, 18, 0.58) !important;
-  backdrop-filter: blur(22px) saturate(130%);
-  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  background-color: rgba(14, 14, 18, 0.62) !important;
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: none !important;
   z-index: 3;
@@ -714,10 +765,10 @@ section[data-testid="home-page"],
 /* On Playlists, Albums, Artists & Library views: frosted dark glass fades in cleanly on scroll */
 .Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background {
   display: block !important;
-  background-color: rgba(14, 14, 18, 0.58) !important;
+  background-color: rgba(14, 14, 18, 0.62) !important;
   background-image: none !important;
-  backdrop-filter: blur(22px) saturate(130%);
-  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
   border-bottom: none !important;
   box-shadow: none !important;
 }
@@ -1177,6 +1228,8 @@ button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
 
 /* ----------------------------------------------------------------------------
  * 9. Complete Podcast & Audiobook Removal + Full Wrapper Collapse (No Empty Scroll)
+ *    Scoped to html[data-Chroma-hide-podcasts="on"] and lightweight (shelf-level
+ *    filtering is handled by theme.js without heavy multi-:has() CSS selectors).
  * ---------------------------------------------------------------------------- */
 [data-Chroma-hidden="true"] {
   display: none !important;
@@ -1187,44 +1240,26 @@ button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
   contain-intrinsic-size: 0 0 !important;
 }
 
-[data-testid="home-page"] div:has(> [data-Chroma-hidden="true"]:only-child),
-.main-home-content div:has(> [data-Chroma-hidden="true"]:only-child) {
-  display: none !important;
-  min-height: 0 !important;
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-a[href="/collection/episodes"],
-li:has(> a[href="/collection/episodes"]),
-div[role="listitem"]:has(a[href="/collection/episodes"]) {
+html[data-Chroma-hide-podcasts="on"] a[href="/collection/episodes"],
+html[data-Chroma-hide-podcasts="on"] li:has(> a[href="/collection/episodes"]),
+html[data-Chroma-hide-podcasts="on"] div[role="listitem"]:has(a[href="/collection/episodes"]) {
   display: none !important;
 }
 
-a[href*="/genre/podcasts"],
-a[href*="/genre/0JQ5DArNBzkmxXHCqFLx2J"],
-a[href*="/genre/audiobooks"],
-a[href*="/genre/0JQ5DAqbMKFziKOoyZO0Q1"] {
+html[data-Chroma-hide-podcasts="on"] a[href*="/genre/podcasts"],
+html[data-Chroma-hide-podcasts="on"] a[href*="/genre/0JQ5DArNBzkmxXHCqFLx2J"],
+html[data-Chroma-hide-podcasts="on"] a[href*="/genre/audiobooks"],
+html[data-Chroma-hide-podcasts="on"] a[href*="/genre/0JQ5DAqbMKFziKOoyZO0Q1"] {
   display: none !important;
 }
 
-.main-card-card:has(a[href^="/show/"]),
-.main-card-card:has(a[href^="/episode/"]),
-.main-card-card:has(a[href^="/audiobook/"]),
-[data-testid="card"]:has(a[href^="/show/"]),
-[data-testid="card"]:has(a[href^="/episode/"]),
-[data-testid="card"]:has(a[href^="/audiobook/"]) {
+html[data-Chroma-hide-podcasts="on"] .main-card-card:has(a[href^="/show/"]),
+html[data-Chroma-hide-podcasts="on"] .main-card-card:has(a[href^="/episode/"]),
+html[data-Chroma-hide-podcasts="on"] .main-card-card:has(a[href^="/audiobook/"]),
+html[data-Chroma-hide-podcasts="on"] [data-testid="card"]:has(a[href^="/show/"]),
+html[data-Chroma-hide-podcasts="on"] [data-testid="card"]:has(a[href^="/episode/"]),
+html[data-Chroma-hide-podcasts="on"] [data-testid="card"]:has(a[href^="/audiobook/"]) {
   display: none !important;
-}
-
-section.main-shelf-shelf:has(a[href^="/show/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
-section.main-shelf-shelf:has(a[href^="/episode/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
-section[data-testid="component-shelf"]:has(a[href^="/show/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])),
-section[data-testid="component-shelf"]:has(a[href^="/episode/"]):not(:has(a[href^="/album/"])):not(:has(a[href^="/playlist/"])):not(:has(a[href^="/artist/"])):not(:has(a[href^="/track/"])) {
-  display: none !important;
-  min-height: 0 !important;
-  contain-intrinsic-size: 0 0 !important;
 }
 
 .main-card-newEpisodeIndicator {
@@ -1455,24 +1490,12 @@ html[data-Chroma-anim="subtle"] .Chroma-gradient-slot { animation-duration: 54s;
 html[data-Chroma-anim="subtle"] .Chroma-ambient-sheen { animation-duration: 48s; opacity: 0.28; }
 html[data-Chroma-anim="subtle"] .Chroma-ambient-wave { animation-duration: 60s; opacity: 0.22; }
 
-/* Color intensity presets */
-html[data-Chroma-intensity="sober"] .Chroma-cover-main {
-  filter: blur(62px) saturate(1.15) contrast(1.04) brightness(0.6);
-}
-html[data-Chroma-intensity="sober"] .Chroma-cover-orbit {
-  filter: blur(50px) saturate(1.25) contrast(1.05) brightness(0.66);
-  opacity: 0.42;
-}
+/* Color intensity presets (cover blur & saturation are pre-baked on offscreen canvas in theme.js) */
+html[data-Chroma-intensity="sober"] .Chroma-cover-orbit { opacity: 0.42; }
 html[data-Chroma-intensity="sober"] .Chroma-ambient-sheen { opacity: 0.24; }
 html[data-Chroma-intensity="sober"] .Chroma-ambient-wave { opacity: 0.18; }
 
-html[data-Chroma-intensity="vivid"] .Chroma-cover-main {
-  filter: blur(52px) saturate(1.95) contrast(1.18) brightness(0.84);
-}
-html[data-Chroma-intensity="vivid"] .Chroma-cover-orbit {
-  filter: blur(42px) saturate(2.1) contrast(1.2) brightness(0.92);
-  opacity: 0.76;
-}
+html[data-Chroma-intensity="vivid"] .Chroma-cover-orbit { opacity: 0.76; }
 html[data-Chroma-intensity="vivid"] .Chroma-ambient-sheen { opacity: 0.62; }
 html[data-Chroma-intensity="vivid"] .Chroma-ambient-wave { opacity: 0.52; }
 
@@ -1491,27 +1514,6 @@ html[data-Chroma-accents="off"] {
   --Chroma-accent: #e4e4e7 !important;
   --Chroma-accent-rgb: 228, 228, 231 !important;
   --Chroma-accent-soft: rgba(228, 228, 231, 0.14) !important;
-}
-
-/* Podcasts toggle Off override (re-enables CSS-hidden podcast elements cleanly) */
-html[data-Chroma-hide-podcasts="off"] a[href="/collection/episodes"],
-html[data-Chroma-hide-podcasts="off"] li:has(> a[href="/collection/episodes"]),
-html[data-Chroma-hide-podcasts="off"] div[role="listitem"]:has(a[href="/collection/episodes"]),
-html[data-Chroma-hide-podcasts="off"] a[href*="/genre/podcasts"],
-html[data-Chroma-hide-podcasts="off"] a[href*="/genre/0JQ5DArNBzkmxXHCqFLx2J"],
-html[data-Chroma-hide-podcasts="off"] a[href*="/genre/audiobooks"],
-html[data-Chroma-hide-podcasts="off"] a[href*="/genre/0JQ5DAqbMKFziKOoyZO0Q1"],
-html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/show/"]),
-html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/episode/"]),
-html[data-Chroma-hide-podcasts="off"] .main-card-card:has(a[href^="/audiobook/"]),
-html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/show/"]),
-html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/episode/"]),
-html[data-Chroma-hide-podcasts="off"] [data-testid="card"]:has(a[href^="/audiobook/"]),
-html[data-Chroma-hide-podcasts="off"] section.main-shelf-shelf,
-html[data-Chroma-hide-podcasts="off"] section[data-testid="component-shelf"] {
-  display: revert !important;
-  min-height: revert !important;
-  contain-intrinsic-size: revert !important;
 }
 
 /* ----------------------------------------------------------------------------
