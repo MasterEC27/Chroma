@@ -439,6 +439,13 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   box-shadow: none !important;
 }
 
+/* Keep a clean right gap so Library playlist row hovers never collide with the scrollbar */
+.Root__nav-bar [data-overlayscrollbars-viewport] [role="grid"],
+.Root__nav-bar .main-yourLibraryX-libraryItemContainer [role="grid"] {
+  padding-inline-end: 14px !important;
+  box-sizing: border-box;
+}
+
 /* Main View Container — same translucency as sidebars, zero inner dark overlays */
 .Root__main-view {
   background-color: var(--Chroma-surface-panel) !important;
@@ -629,17 +636,24 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   display: none !important;
 }
 
-/* Clear all native opaque/hard-edged header & actionBar backdrops in Playlists/Albums/Artists */
+/* Clear all native opaque/hard-edged header & actionBar backdrops in Playlists/Albums/Artists/Liked Songs */
 .main-entityHeader-backgroundColor,
 .main-entityHeader-backgroundColor[data-seamless-gradient],
 .main-entityHeader-overlay,
-.main-actionBarBackground-background {
+.main-entityHeader-container,
+.main-entityHeader-container::before,
+.main-entityHeader-container::after,
+.main-actionBarBackground-background,
+.playlist-playlist-actionBarBackground-background,
+.playlist-playlist-actionBarBackground-background[data-seamless-gradient],
+[class*="actionBarBackground-background"] {
+  background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
-  background: transparent !important;
+  box-shadow: none !important;
 }
 
-/* Clear the opaque dark-gray block below the Playlist header (.playlist-playlist-playlistContent) */
+/* Clear any opaque/gradient blocks below Playlist, Album, Artist & Liked Songs headers */
 .playlist-playlist-playlistContent,
 .playlist-playlist-playlist,
 [data-testid="playlist-page"] > div,
@@ -647,8 +661,10 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
 [data-testid="artist-page"] > div,
 .main-trackList-trackList,
 .main-trackList-trackListContainer {
-  background-color: transparent !important;
   background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
 }
 
 /* Tracklist column header ("# Title / Album / Plays"):
