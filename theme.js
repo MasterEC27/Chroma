@@ -1,5 +1,5 @@
-﻿/* ============================================================================
- * Chroma â€” theme.js
+/* ============================================================================
+ * Chroma — theme.js
  *
  * Modules:
  *  1. Persistent Settings Store (`chroma_settings` in localStorage)
@@ -1156,7 +1156,7 @@
       state.settings.customProcesses.forEach((proc) => {
         const tag = createEl("span", "Chroma-proc-tag");
         tag.appendChild(createEl("span", "", proc));
-        const rm = createEl("button", "Chroma-proc-remove", "Ã—");
+        const rm = createEl("button", "Chroma-proc-remove", "×");
         rm.type = "button";
         rm.title = `Remove ${proc}`;
         rm.addEventListener("click", () => {
@@ -1399,9 +1399,9 @@
         wBadge.className = "Chroma-status-badge";
       } else if (state.opt.watcherConnected) {
         wBadge.textContent = state.opt.watcherApp
-          ? `Connected â€¢ ${state.opt.watcherApp}`
+          ? `Connected • ${state.opt.watcherApp}`
           : state.opt.watcherOptimize
-          ? "Connected â€¢ Fullscreen"
+          ? "Connected • Fullscreen"
           : "Connected";
         wBadge.className = state.opt.watcherOptimize
           ? "Chroma-status-badge is-active"

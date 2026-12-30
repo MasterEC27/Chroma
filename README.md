@@ -1,4 +1,4 @@
-﻿# Chroma â€” Spicetify Theme
+# Chroma — Spicetify Theme
 
 A clean, airy, native-feeling **Spicetify** theme for Spotify Desktop (Windows) with dynamic cover-synced translucent surfaces.
 

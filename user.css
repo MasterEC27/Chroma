@@ -1,5 +1,5 @@
-﻿/* ============================================================================
- * Chroma â€” Spicetify Theme for Spotify PC (Windows)
+/* ============================================================================
+ * Chroma — Spicetify Theme for Spotify PC (Windows)
  * Inspired by modern translucent iOS UI
  *
  * Principles:
@@ -32,7 +32,7 @@
   --Chroma-white-strength: 0;
   --Chroma-light-tint: rgb(238, 240, 245);
 
-  /* Unified translucent dark surfaces â€” identical lightness across all panels */
+  /* Unified translucent dark surfaces — identical lightness across all panels */
   --Chroma-surface-panel: rgba(14, 14, 18, 0.32);
   --Chroma-surface-sidebar: rgba(14, 14, 18, 0.32);
   --Chroma-surface-right: rgba(14, 14, 18, 0.32);
@@ -43,7 +43,7 @@
   --Chroma-border-subtle: rgba(255, 255, 255, 0.04);
   --Chroma-border-hover: rgba(255, 255, 255, 0.09);
 
-  /* Geometry â€” modern iOS-inspired radii */
+  /* Geometry — modern iOS-inspired radii */
   --Chroma-radius-panel: 12px;
   --Chroma-radius-card: 10px;
   --Chroma-radius-row: 8px;
@@ -412,7 +412,7 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   border-color: var(--Chroma-border-hover) !important;
 }
 
-/* Left Sidebar â€” seamless translucent surface, no heavy border or shadow */
+/* Left Sidebar — seamless translucent surface, no heavy border or shadow */
 .Root__nav-bar {
   background-color: var(--Chroma-surface-sidebar);
   backdrop-filter: blur(14px);
@@ -439,7 +439,7 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   box-shadow: none !important;
 }
 
-/* Main View Container â€” same translucency as sidebars, zero inner dark overlays */
+/* Main View Container — same translucency as sidebars, zero inner dark overlays */
 .Root__main-view {
   background-color: var(--Chroma-surface-panel) !important;
   backdrop-filter: blur(14px);
@@ -597,7 +597,7 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   padding-inline: 2px;
 }
 
-/* Spotify Connect status bar ("Playing on...") â€” dark translucent, never white */
+/* Spotify Connect status bar ("Playing on...") — dark translucent, never white */
 .main-connectBar-connectBar,
 .main-connectBar-connectBar.main-connectBar-connected,
 .encore-bright-accent-set.main-connectBar-connectBar {
@@ -738,7 +738,7 @@ section[data-testid="home-page"],
   fill: currentColor !important;
 }
 
-/* Search sticky filter chips row â€” clean transparent */
+/* Search sticky filter chips row — clean transparent */
 .WLAk85ZDVJOveF8S8x2S {
   background: transparent !important;
   backdrop-filter: none !important;
@@ -803,7 +803,7 @@ img[src*="equalizer"] {
   filter: grayscale(1) brightness(2.2);
 }
 
-/* Progress bar & volume slider â€” subtle dynamic track accent */
+/* Progress bar & volume slider — subtle dynamic track accent */
 .playback-bar .progress-bar {
   --fg-color: var(--Chroma-accent);
   --bg-color: rgba(255, 255, 255, 0.16);
@@ -816,7 +816,7 @@ img[src*="equalizer"] {
   --is-active-fg-color: var(--Chroma-accent);
 }
 
-/* Filter chips & pills â€” subtle dynamic accent on active/selected state */
+/* Filter chips & pills — subtle dynamic accent on active/selected state */
 [data-encore-id="chip"] {
   border-radius: var(--Chroma-radius-pill);
   transition:
@@ -925,7 +925,7 @@ button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
   );
 }
 
-/* "Clear recent searches" button â€” centered at the bottom, matching the Search bar pill */
+/* "Clear recent searches" button — centered at the bottom, matching the Search bar pill */
 .ATzSlFakPhgCcp6m2wgQ .L5PsYGd6xW1RBHMoh9a1,
 .ATzSlFakPhgCcp6m2wgQ button:not(li button):not([role="option"] button) {
   display: block !important;
@@ -992,8 +992,8 @@ button[role="checkbox"][aria-checked="true"] [data-encore-id="chip"] {
 /* ----------------------------------------------------------------------------
  * Unified Scrollbars Across Entire UI (Search Dropdown, Left Sidebar,
  * Main View, Right Sidebar, Modals & Context Menus)
- * Consistent 14px vertical inset away from rounded corners, 7â€“8px handle width,
- * translucent white styling â€” zero interference with horizontal scrollbars or clicks.
+ * Consistent 14px vertical inset away from rounded corners, 7–8px handle width,
+ * translucent white styling — zero interference with horizontal scrollbars or clicks.
  * ---------------------------------------------------------------------------- */
 
 /* WebKit native scrollbars */
