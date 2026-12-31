@@ -6,7 +6,7 @@
   "usercss": "user.css",
   "schemes": "color.ini",
   "include": [
-    "theme.js"
+    "https://raw.githubusercontent.com/MasterEC27/Chroma/main/theme.js"
   ],
   "branch": "main",
   "tags": [
