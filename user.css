@@ -167,8 +167,11 @@ html {
 
 body,
 #main,
-.Root__top-container {
+.Root,
+.Root__top-container,
+.spotify__os--is-macos .Root__top-container {
   background-color: transparent !important;
+  background-image: none !important;
 }
 
 #Chroma-bg-root {
@@ -378,14 +381,24 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
   --panel-gap: 8px;
 }
 
-/* Transparent Global Top Navigation & Windows native caption controls area */
+/* Transparent Global Top Navigation & native titlebar controls area (Windows + macOS) */
+#global-nav-bar,
+#global-nav-bar::before,
+#global-nav-bar::after,
+[data-testid="global-nav-bar"],
 .Root__globalNav,
 .Root__globalNav::before,
 .Root__globalNav::after,
+.Root__top-bar,
+.main-globalNav-globalNav,
+.main-globalNav-historyButtonsContainer,
+.main-globalNav-historyButtonsWrapper,
+.main-globalNav-searchSection,
 .main-globalNav-contentRight,
 .body-drag-top {
   background-color: transparent !important;
   background: transparent !important;
+  background-image: none !important;
   box-shadow: none !important;
 }
 
@@ -669,9 +682,14 @@ body[data-Chroma-bg="gradient"] .Chroma-bg-gradient-layer {
  * 6. Seamless Home, Playlist, Album & Artist Views (Zero Hard Cuts)
  * ---------------------------------------------------------------------------- */
 
-/* Remove 256px Home header rectangle */
-.main-home-homeHeader {
+/* Remove 256px Home header rectangle (semantic + hash-independent structural fallback for macOS/newer builds) */
+.main-home-homeHeader,
+div:has(> section[data-testid="home-page"]) > div[style*="background-color"]:empty,
+div:has(> [data-testid="home-page"]) > div:first-child:empty {
   display: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Clear all native opaque/hard-edged header & actionBar backdrops in Playlists/Albums/Artists/Liked Songs */
@@ -732,15 +750,22 @@ section[data-testid="component-shelf"] > div:first-child {
   line-height: 1.35;
 }
 
-/* Hide Home filter tabs ("All" / "Music") completely */
+/* Hide Home filter tabs ("All" / "Music") & sticky bar completely (hash-independent for macOS/newer builds) */
 .main-home-filterChipsContainer,
 .main-home-filterChipsSection,
 [data-testid="home-filters"],
-[data-testid="home-page"] .Yt3NCcQ9MNQ6msx88cPe {
+[data-testid="home-page"] .Yt3NCcQ9MNQ6msx88cPe,
+div:has(> section[data-testid="home-page"]) > div:has([data-encore-id="chip"]),
+div:has(> section[data-testid="home-page"]) > div:has([style*="--background-base"]),
+div:has(> section[data-testid="home-page"]) > div:has([role="checkbox"]),
+[data-testid="home-page"] > div:first-child:has([data-encore-id="chip"]) {
   display: none !important;
   height: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Keep comfortable breathing room at the top of Home once filter tabs are removed */
@@ -750,20 +775,29 @@ section[data-testid="home-page"],
   padding-top: 24px !important;
 }
 
-/* Topbar container stays clean */
-.main-topBar-container {
+/* Topbar container stays clean (semantic + data-testid fallback for macOS/newer builds) */
+.main-topBar-container,
+.main-topBar-container::before,
+header[data-testid="topbar"],
+header[data-testid="topbar"]::before {
   background-color: transparent !important;
   background: transparent !important;
+  background-image: none !important;
   box-shadow: none !important;
 }
 
 /* On Home (no filter tabs, no sticky title), keep scroll topbar completely hidden */
-.Root__main-view:has([data-testid="home-page"]) .main-topBar-background {
+.Root__main-view:has([data-testid="home-page"]) .main-topBar-background,
+.Root__main-view:has([data-testid="home-page"]) header[data-testid="topbar"] > div:first-child {
   display: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* On Playlists, Albums, Artists & Library views: frosted dark glass fades in cleanly on scroll */
-.Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background {
+.Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background,
+.Root__main-view:not(:has([data-testid="home-page"])) header[data-testid="topbar"] > div:first-child {
   display: block !important;
   background-color: rgba(14, 14, 18, 0.62) !important;
   background-image: none !important;
@@ -774,7 +808,10 @@ section[data-testid="home-page"],
 }
 
 .main-topBar-overlay,
-.main-topBar-mixingBackground::after {
+.main-topBar-background::after,
+.main-topBar-mixingBackground::after,
+header[data-testid="topbar"] > div:first-child::after,
+header[data-testid="topbar"] > div:first-child > div {
   background-color: transparent !important;
   background-image: none !important;
   background: transparent !important;
@@ -1555,6 +1592,7 @@ html.Chroma-optimized .main-nowPlayingBar-container,
 html.Chroma-optimized .Root__right-sidebar .main-nowPlayingView-section,
 html.Chroma-optimized .Root__right-sidebar .main-nowPlayingView-aboutArtist,
 html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background,
+html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) header[data-testid="topbar"] > div:first-child,
 html.Chroma-optimized .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
 html.Chroma-optimized .main-trackList-trackListHeaderStuck,
 html.Chroma-optimized .ATzSlFakPhgCcp6m2wgQ,
@@ -1571,6 +1609,7 @@ html.Chroma-optimized .main-nowPlayingBar-container {
 }
 
 html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) .main-topBar-background,
+html.Chroma-optimized .Root__main-view:not(:has([data-testid="home-page"])) header[data-testid="topbar"] > div:first-child,
 html.Chroma-optimized .main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h,
 html.Chroma-optimized .main-trackList-trackListHeaderStuck {
   background-color: var(--Chroma-base) !important;
